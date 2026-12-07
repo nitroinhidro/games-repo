@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Draw & Guess - Online Multiplayer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
+h1{font-size:1.6rem;color:#ce93d8;margin-bottom:.3rem}
+#status{font-size:.9rem;margin-bottom:.5rem;color:#aaa;min-height:1.2rem}
+#game-container{position:relative;border:2px solid #ce93d8;border-radius:8px;overflow:hidden;margin-bottom:.5rem}
+canvas{display:block;background:#fafafa;touch-action:none}
+#toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:.5rem}
+#toolbar button{padding:.4rem .7rem;font-size:.85rem;background:#3a1a5e;color:#eee;border:1px solid #ce93d8;border-radius:6px;cursor:pointer}
+#toolbar button.active{background:#ce93d8;color:#1a1a2e}
+#toolbar button:active{transform:scale(.95)}
+.color-btn{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0}
+.color-btn.active{border-color:#fff}
+#code-area{margin-top:.5rem;text-align:center}
+#code-area input{padding:.4rem .6rem;font-size:.9rem;background:#2a2a4a;color:#eee;border:1px solid #ce93d8;border-radius:6px;width:200px;text-align:center}
+#code-area button{padding:.4rem .8rem;font-size:.9rem;background:#ce93d8;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold;margin-left:.3rem}
+#code-area button:active{transform:scale(.95)}
+#word-display{font-size:1.3rem;color:#ffd166;margin:.3rem 0;min-height:1.5rem;text-align:center}
+#overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#overlay.hidden{display:none}
+#overlay h2{font-size:2rem;margin-bottom:1rem;color:#ce93d8}
+#overlay p{font-size:1rem;margin-bottom:.5rem;color:#ccc;text-align:center;max-width:300px}
+#overlay button{padding:.8rem 2rem;font-size:1.1rem;background:#ce93d8;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold;margin:.3rem}
+#overlay button:hover{transform:scale(1.05)}
+#overlay button:active{transform:scale(.95)}
+#guess-input{display:flex;gap:.3rem;margin-top:.5rem}
+#guess-input input{padding:.4rem .6rem;font-size:.9rem;background:#2a2a4a;color:#eee;border:1px solid #ce93d8;border-radius:6px;flex:1}
+#guess-input button{padding:.4rem .8rem;font-size:.9rem;background:#ce93d8;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🎨 Draw & Guess</h1>
+<div id="status">Create a room or join one</div>
+<div id="game-container">
+<canvas id="game-canvas"></canvas>
+</div>
+<div id="word-display"></div>
+<div id="toolbar">
+<button class="color-btn active" style="background:#000" data-color="#000"></button>
+<button class="color-btn" style="background:#ff6b6b" data-color="#ff6b6b"></button>
+<button class="color-btn" style="background:#4fc3f7" data-color="#4fc3f7"></button>
+<button class="color-btn" style="background:#4CAF50" data-color="#4CAF50"></button>
+<button class="color-btn" style="background:#ffd166" data-color="#ffd166"></button>
+<button class="color-btn" style="background:#9c27b0" data-color="#9c27b0"></button>
+<button class="color-btn" style="background:#fff" data-color="#fff"></button>
+<button id="eraser-btn">🧹</button>
+<button id="clear-btn">🗑️ Clear</button>
+<button id="word-btn">📝 Word</button>
+</div>
+<div id="code-area">
+<div id="host-section">
+<input id="room-code" placeholder="Room Code" readonly>
+<button id="copy-btn">📋 Copy</button>
+<button id="paste-btn">📥 Paste & Join</button>
+</div>
+<div id="guess-section" style="display:none">
+<div id="guess-input">
+<input id="guess-text" placeholder="Type guess...">
+<button id="guess-send">Send</button>
+</div>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('game-canvas');
+const ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status');
+const wordDisplay=document.getElementById('word-display');
+const roomCodeEl=document.getElementById('room-code');
+const copyBtn=document.getElementById('copy-btn');
+const pasteBtn=document.getElementById('paste-btn');
+const guessSection=document.getElementById('guess-section');
+const guessText=document.getElementById('guess-text');
+const guessSend=document.getElementById('guess-send');
+const wsUrl='wss://echo.websocket.org';
+let W=300,H=300;
+let isHost=false,conn=null,drawCtx=null;
+let isDrawing=false,lastX=0,lastY=0;
+let currentColor='#000',brushSize=3;
+let currentWord='',isDrawingPhase=false;
+let guesses=[],myScore=0,opponentScore=0;
+const words=['cat','dog','tree','sun','moon','fish','bird','star','rain','fire','book','phone','cake','music','dance','flower','ocean','mountain','rocket','unicorn','dragon','pizza','guitar','rainbow','ghost'];
+function setupCanvas(){
+const size=Math.min(window.innerWidth-30,window.innerHeight-350);
+W=Math.floor(size);H=Math.floor(size);
+canvas.width=W;canvas.height=H;
+ctx.fillStyle='#fafafa';ctx.fillRect(0,0,W,H);
+drawCtx=ctx;
+}
+function drawPoint(x,y,color,size){
+drawCtx.fillStyle=color;
+drawCtx.beginPath();
+drawCtx.arc(x,y,size/2,0,Math.PI*2);
+drawCtx.fill();
+}
+function drawLine(x1,y1,x2,y2,color,size){
+drawCtx.strokeStyle=color;
+drawCtx.lineWidth=size;
+drawCtx.lineCap='round';
+drawCtx.lineJoin='round';
+drawCtx.beginPath();
+drawCtx.moveTo(x1,y1);
+drawCtx.lineTo(x2,y2);
+drawCtx.stroke();
+}
+function getPos(e){
+const rect=canvas.getBoundingClientRect();
+const scaleX=canvas.width/rect.width;
+const scaleY=canvas.height/rect.height;
+if(e.touches){
+return{x:(e.touches[0].clientX-rect.left)*scaleX,y:(e.touches[0].clientY-rect.top)*scaleY};
+}
+return{x:(e.clientX-rect.left)*scaleX,y:(e.clientY-rect.top)*scaleY};
+}
+function sendDraw(x,y,color,size){
+if(conn&&conn.readyState===WebSocket.OPEN){
+conn.send(JSON.stringify({type:'draw',x,y,color,size}));
+}
+}
+function sendGuess(guess){
+if(conn&&conn.readyState===WebSocket.OPEN){
+conn.send(JSON.stringify({type:'guess',guess}));
+}
+}
+function sendWord(word){
+if(conn&&conn.readyState===WebSocket.OPEN){
+conn.send(JSON.stringify({type:'word',word}));
+}
+}
+// WebSocket with signaling
+let signalingState='idle';// idle, host, guest
+let offerSDP='',answerSDP='';
+let pc=null;
+let dataChannel=null;
+function getRoomCode(){
+return Math.random().toString(36).substring(2,8).toUpperCase();
+}
+function initPeer(){
+pc=new RTCPeerConnection({
+iceServers:[
+{urls:'stun:stun.l.google.com:19302'},
+{urls:'stun:stun1.l.google.com:19302'}
+]
+});
+pc.ondatachannel=(e)=>{
+dataChannel=e.channel;
+setupDataChannel();
+};
+pc.oniceconnectionstatechange=()=>{
+if(pc.iceConnectionState==='connected'){
+statusEl.textContent='Connected! Drawing & guessing enabled.';
+}
+};
+return pc;
+}
+function setupDataChannel(){
+dataChannel.onmessage=(e)=>{
+const msg=JSON.parse(e.data);
+handleMessage(msg);
+};
+dataChannel.onopen=()=>{
+statusEl.textContent='Connected!';
+};
+}
+function handleMessage(msg){
+switch(msg.type){
+case'draw':
+drawPoint(msg.x,msg.y,msg.color,msg.size);
+break;
+case'word':
+currentWord=msg.word;
+isDrawingPhase=true;
+wordDisplay.textContent='🎯 Draw: '+currentWord;
+statusEl.textContent='You are the artist! Draw it!';
+break;
+case'guess':
+guesses.push(msg.guess);
+statusEl.textContent=msg.guess+' guessed!';
+break;
+case'correct':
+myScore++;
+wordDisplay.textContent='✅ Correct! Score: '+myScore;
+break;
+case'next':
+startNewRound();
+break;
+case'hostReady':
+statusEl.textContent='Host is ready. Waiting...';
+break;
+}
+}
+function createOffer(){
+return initPeer().createOffer().then(offer=>{
+return pc.setLocalDescription(offer);
+}).then(()=>{
+return pc.localDescription.sdp;
+});
+}
+function createAnswer(){
+return initPeer().createAnswer().then(answer=>{
+return pc.setLocalDescription(answer);
+}).then(()=>{
+return pc.localDescription.sdp;
+});
+}
+copyBtn.addEventListener('click',async()=>{
+if(!isHost)return;
+offerSDP=await createOffer();
+roomCodeEl.value=JSON.stringify({type:'offer',sdp:offerSDP});
+roomCodeEl.select();
+document.execCommand('copy');
+statusEl.textContent='Offer code copied! Send to friend.';
+});
+pasteBtn.addEventListener('click',async()=>{
+try{
+const data=JSON.parse(roomCodeEl.value);
+if(data.type==='offer'){
+const pc2=initPeer();
+await pc2.setRemoteDescription(new RTCSessionDescription(data));
+answerSDP=await createAnswer();
+roomCodeEl.value=JSON.stringify({type:'answer',sdp:answerSDP});
+roomCodeEl.select();
+document.execCommand('copy');
+statusEl.textContent='Answer code copied! Send back to host.';
+}else if(data.type==='answer'){
+if(!pc){initPeer();}
+await pc.setRemoteDescription(new RTCSessionDescription(data));
+statusEl.textContent='Connected as guest!';
+}catch(e){
+statusEl.textContent='Invalid code. Try again.';
+}
+});
+document.getElementById('host-btn')?.addEventListener('click',()=>{
+isHost=true;
+statusEl.textContent='Create a room, send code to friend.';
+});
+document.getElementById('guest-btn')?.addEventListener('click',()=>{
+isHost=false;
+statusEl.textContent='Paste the offer code.';
+});
+function startNewRound(){
+const word=words[Math.floor(Math.random()*words.length)];
+currentWord=word;
+isDrawingPhase=true;
+wordDisplay.textContent='🎯 Draw: '+word;
+statusEl.textContent='You are the artist!';
+ctx.fillStyle='#fafafa';ctx.fillRect(0,0,W,H);
+}
+// Drawing handlers
+canvas.addEventListener('touchstart',(e)=>{
+e.preventDefault();
+const pos=getPos(e);
+isDrawing=true;lastX=pos.x;lastY=pos.y;
+drawPoint(pos.x,pos.y,currentColor,brushSize);
+sendDraw(pos.x,pos.y,currentColor,brushSize);
+},{passive:false});
+canvas.addEventListener('touchmove',(e)=>{
+e.preventDefault();
+if(!isDrawing)return;
+const pos=getPos(e);
+drawLine(lastX,lastY,pos.x,pos.y,currentColor,brushSize);
+sendDraw(pos.x,pos.y,currentColor,brushSize);
+lastX=pos.x;lastY=pos.y;
+},{passive:false});
+canvas.addEventListener('touchend',()=>{isDrawing=false;});
+canvas.addEventListener('mousedown',(e)=>{
+const pos=getPos(e);
+isDrawing=true;lastX=pos.x;lastY=pos.y;
+drawPoint(pos.x,pos.y,currentColor,brushSize);
+sendDraw(pos.x,pos.y,currentColor,brushSize);
+});
+canvas.addEventListener('mousemove',(e)=>{
+if(!isDrawing)return;
+const pos=getPos(e);
+drawLine(lastX,lastY,pos.x,pos.y,currentColor,brushSize);
+sendDraw(pos.x,pos.y,currentColor,brushSize);
+lastX=pos.x;lastY=pos.y;
+});
+canvas.addEventListener('mouseup',()=>{isDrawing=false;});
+// Color picker
+document.querySelectorAll('.color-btn').forEach(btn=>{
+btn.addEventListener('click',()=>{
+document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+currentColor=btn.dataset.color;
+document.getElementById('eraser-btn').classList.remove('active');
+});
+});
+document.getElementById('eraser-btn').addEventListener('click',()=>{
+document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));
+document.getElementById('eraser-btn').classList.add('active');
+currentColor='#fafafa';brushSize=20;
+});
+document.getElementById('clear-btn').addEventListener('click',()=>{
+ctx.fillStyle='#fafafa';ctx.fillRect(0,0,W,H);
+});
+document.getElementById('word-btn').addEventListener('click',()=>{
+const word=prompt('Enter a word to draw (or leave blank for random):');
+if(word&&word.trim()){
+sendWord(word.trim());
+startNewRound();
+}else{
+startNewRound();
+}
+});
+guessSend.addEventListener('click',()=>{
+const guess=guessText.value.trim();
+if(guess){
+sendGuess(guess);
+guessText.value='';
+}
+});
+guessText.addEventListener('keypress',(e)=>{
+if(e.key==='Enter'){
+const guess=guessText.value.trim();
+if(guess){sendGuess(guess);guessText.value='';}
+}
+});
+window.addEventListener('resize',()=>{setupCanvas();});
+setupCanvas();
+wordDisplay.textContent='🎯 Press "Word" to start drawing!';
+</script>
+</body>
+</html>

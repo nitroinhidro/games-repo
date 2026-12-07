@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Minesweeper</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:manipulation}
+h1{font-size:1.8rem;color:#ff6b6b;margin-bottom:.5rem}
+#stats{font-size:1rem;margin-bottom:.8rem;color:#aaa;display:flex;gap:1rem}
+#game-board{display:grid;gap:2px;padding:10px;background:#2a2a4a;border-radius:12px;border:2px solid #ff6b6b}
+.cell{width:36px;height:36px;background:#3a3a5a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.9rem;cursor:pointer;transition:all .15s;user-select:none;-webkit-user-select:none;font-weight:bold}
+.cell.revealed{background:#1a1a2e;cursor:default}
+.cell.mine{background:#ff6b6b}
+.cell:hover:not(.revealed){background:#4a4a6a}
+#1{color:#4fc3f7}#2{color:#4CAF50}#3{color:#ff6b6b}#4{color:#9c27b0}
+#5{color:#ff9800}#6{color:#00bcd4}#7{color:#333}#8{color:#888}
+#overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#overlay.hidden{display:none}
+#overlay h2{font-size:2rem;margin-bottom:1rem;color:#ff6b6b}
+#overlay button{padding:.8rem 2rem;font-size:1.1rem;background:#ff6b6b;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
+#overlay button:hover{transform:scale(1.05)}
+</style>
+</head>
+<body>
+<h1>💣 Minesweeper</h1>
+<div id="stats">
+<span>Mines: <span id="mine-count">10</span></span>
+<span>Flags: <span id="flag-count">0</span></span>
+</div>
+<div id="game-board"></div>
+<div id="overlay">
+<h2 id="overlay-title">Minesweeper</h2>
+<p id="overlay-msg">Tap to reveal cells. Right-tap or long-press to flag.</p>
+<button id="start-btn">Start Game</button>
+</div>
+<script>
+const ROWS=10,COLS=10,MINES=10;
+const board=document.getElementById('game-board');
+const mineCountEl=document.getElementById('mine-count');
+const flagCountEl=document.getElementById('flag-count');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlay-title');
+const overlayMsg=document.getElementById('overlay-msg');
+const startBtn=document.getElementById('start-btn');
+let grid,gameOver,longPressTimer;
+function initGame(){
+grid=[];gameOver=false;
+board.style.gridTemplateColumns='repeat('+COLS+',1fr)';
+board.innerHTML='';mineCountEl.textContent=MINES;flagCountEl.textContent='0';
+const positions=[];
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)positions.push({r,c});
+const minePositions=new Set();
+while(minePositions.size<MINES){
+const i=Math.floor(Math.random()*positions.length);
+minePositions.add(positions[i].r*COLS+positions[i].c);
+}
+for(let r=0;r<ROWS;r++){
+grid[r]=[];
+for(let c=0;c<COLS;c++){
+const cell=document.createElement('div');
+cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;
+cell.textContent='';
+let isFlagged=false;
+cell.addEventListener('click',()=>reveal(r,c));
+cell.addEventListener('touchend',(e)=>{e.preventDefault();reveal(r,c);},{passive:false});
+cell.addEventListener('contextmenu',(e)=>{
+e.preventDefault();
+if(!gameOver){isFlagged=!isFlagged;cell.textContent=isFlagged?'🚩':'';cell.classList.toggle('revealed',isFlagged);flagCountEl.textContent=parseInt(flagCountEl.textContent)+((isFlagged?1:-1));}
+});
+let pressTimer;
+cell.addEventListener('touchstart',()=>{pressTimer=setTimeout(()=>{isFlagged=!isFlagged;cell.textContent=isFlagged?'🚩':'';cell.classList.toggle('revealed',isFlagged);flagCountEl.textContent=parseInt(flagCountEl.textContent)+((isFlagged?1:-1));},500);},{passive:true});
+cell.addEventListener('touchend',()=>{clearTimeout(pressTimer);});
+board.appendChild(cell);
+grid[r][c]={mine:minePositions.has(r*COLS+c),revealed:false,flagged:isFlagged,el:cell};
+}
+}
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+if(grid[r][c].mine)continue;
+let count=0;
+for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+const nr=r+dr,nc=c+dc;
+if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc].mine)count++;
+}
+grid[r][c].adj=count;
+}
+}
+function reveal(r,c){
+if(gameOver||grid[r][c].revealed||grid[r][c].flagged)return;
+grid[r][c].revealed=true;
+const cell=grid[r][c].el;
+cell.classList.add('revealed');
+if(grid[r][c].mine){
+cell.textContent='💣';cell.classList.add('mine');
+gameOver=true;
+for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){
+if(grid[rr][cc].mine){grid[rr][cc].el.textContent='💣';grid[rr][cc].el.classList.add('mine');}
+}
+overlayTitle.textContent='💥 Boom!';
+overlayMsg.textContent='You hit a mine!';
+startBtn.textContent='Play Again';
+overlay.classList.remove('hidden');
+return;
+}
+if(grid[r][c].adj>0){
+cell.textContent=grid[r][c].adj;
+}else{
+cell.textContent=' ';
+for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+const nr=r+dr,nc=c+dc;
+if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS)reveal(nr,nc);
+}
+}
+checkWin();
+}
+function checkWin(){
+let unrevealed=0;
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+if(!grid[r][c].mine&&!grid[r][c].revealed)unrevealed++;
+}
+if(unrevealed===0){
+gameOver=true;
+overlayTitle.textContent='🎉 You Win!';
+overlayMsg.textContent='All safe cells revealed!';
+startBtn.textContent='Play Again';
+overlay.classList.remove('hidden');
+}
+}
+startBtn.addEventListener('click',()=>{
+overlay.classList.add('hidden');
+initGame();
+});
+initGame();
+</script>
+</body>
+</html>

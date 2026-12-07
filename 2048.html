@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>2048</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
+h1{font-size:1.8rem;color:#ffd166;margin-bottom:.3rem}
+#stats{font-size:1rem;margin-bottom:.3rem;color:#aaa;display:flex;gap:1rem}
+#game-container{position:relative;border:2px solid #ffd166;border-radius:8px;overflow:hidden}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;background:#16213e;border-radius:8px}
+.tile{width:70px;height:70px;background:#2a2a4a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;transition:all .1s;color:#fff}
+#overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#overlay.hidden{display:none}
+#overlay h2{font-size:1.8rem;margin-bottom:.8rem;color:#ffd166}
+#overlay p{font-size:1rem;margin-bottom:1rem;color:#ccc}
+#overlay button{padding:.7rem 2rem;font-size:1rem;background:#ffd166;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
+#overlay button:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<h1>🧩 2048</h1>
+<div id="stats">
+<span>Score: <span id="score">0</span></span>
+<span>Best: <span id="best">0</span></span>
+</div>
+<div id="game-container">
+<div id="board"></div>
+<div id="overlay">
+<h2 id="overlay-title">2048</h2>
+<p id="overlay-message">Swipe to merge tiles. Reach 2048!</p>
+<button id="start-btn">Start Game</button>
+</div>
+</div>
+<script>
+const board=document.getElementById('board');
+const scoreEl=document.getElementById('score');
+const bestEl=document.getElementById('best');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlay-title');
+const overlayMsg=document.getElementById('overlay-message');
+const startBtn=document.getElementById('start-btn');
+let grid,score,best,gameOver,gameWon;
+const colors={0:'#2a2a4a',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
+const textColors={0:'#fff',2:'#776e65',4:'#776e65'};
+function initGame(){
+grid=Array(4).fill(null).map(()=>Array(4).fill(0));
+score=0;gameOver=false;gameWon=false;
+scoreEl.textContent='0';best=parseInt(bestEl.textContent)||0;
+bestEl.textContent=best;
+addTile();addTile();
+overlay.classList.add('hidden');
+render();
+}
+function addTile(){
+const empty=[];
+for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(grid[r][c]===0)empty.push({r,c});
+if(!empty.length)return;
+const{r,c}=empty[Math.floor(Math.random()*empty.length)];
+grid[r][c]=Math.random()<.9?2:4;
+}
+function render(){
+board.innerHTML='';
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+const tile=document.createElement('div');
+tile.className='tile';
+const val=grid[r][c];
+tile.textContent=val||'';
+tile.style.background=colors[val]||'#3c3a32';
+tile.style.color=textColors[val]||'#fff';
+if(val>=128)tile.style.fontSize='1.2rem';
+if(val>=1024)tile.style.fontSize='1rem';
+board.appendChild(tile);
+}
+}
+function slide(row){
+let arr=row.filter(v=>v);
+for(let i=0;i<arr.length-1;i++){
+if(arr[i]===arr[i+1]){arr[i]*=2;score+=arr[i];arr.splice(i+1,1);}
+}
+while(arr.length<4)arr.push(0);
+return arr;
+}
+function move(dir){
+const old=JSON.stringify(grid);
+if(dir==='left'){for(let r=0;r<4;r++)grid[r]=slide(grid[r]);}
+else if(dir==='right'){for(let r=0;r<4;r++)grid[r]=slide(grid[r].reverse()).reverse();}
+else if(dir==='up'){for(let c=0;c<4;c++){let col=[grid[0][c],grid[1][c],grid[2][c],grid[3][c]];col=slide(col);for(let r=0;r<4;r++)grid[r][c]=col[r];}}
+else if(dir==='down'){for(let c=0;c<4;c++){let col=[grid[3][c],grid[2][c],grid[1][c],grid[0][c]];col=slide(col);for(let r=0;r<4;r++)grid[3-r][c]=col[r];}}
+if(JSON.stringify(grid)!==old){
+scoreEl.textContent=score;
+if(score>best){best=score;bestEl.textContent=best;}
+addTile();render();checkEnd();
+}
+}
+function checkEnd(){
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+if(grid[r][c]===2048)gameWon=true;
+if(c<3&&grid[r][c]===grid[r][c+1])return;
+if(r<3&&grid[r][c]===grid[r+1][c])return;
+}
+if(!grid.some(row=>row.includes(0))){gameOver=true;}
+if(gameOver||gameWon){
+overlayTitle.textContent=gameWon?'🎉 You reached 2048!':'Game Over';
+overlayMsg.textContent='Score: '+score;
+startBtn.textContent='Play Again';
+overlay.classList.remove('hidden');
+}
+}
+startBtn.addEventListener('click',initGame);
+let tx,ty;
+document.addEventListener('touchstart',(e)=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;});
+document.addEventListener('touchend',(e)=>{
+const dx=e.changedTouches[0].clientX-tx;
+const dy=e.changedTouches[0].clientY-ty;
+if(Math.abs(dx)>Math.abs(dy)){
+if(dx>30)move('right');else if(dx<-30)move('left');
+}else{
+if(dy>30)move('down');else if(dy<-30)move('up');
+}
+});
+document.addEventListener('keydown',(e)=>{
+if(e.key==='ArrowLeft')move('left');
+else if(e.key==='ArrowRight')move('right');
+else if(e.key==='ArrowUp')move('up');
+else if(e.key==='ArrowDown')move('down');
+});
+initGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Endless Runner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
+h1{font-size:1.8rem;color:#ffd166;margin-bottom:.5rem}
+#score-display{font-size:1.1rem;margin-bottom:.5rem;color:#aaa}
+#game-container{position:relative;border:2px solid #ffd166;border-radius:8px;overflow:hidden}
+canvas{display:block;background:#16213e}
+#overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#overlay.hidden{display:none}
+#overlay h2{font-size:1.8rem;margin-bottom:.8rem;color:#ffd166}
+#overlay p{font-size:1rem;margin-bottom:1rem;color:#ccc}
+#overlay button{padding:.7rem 2rem;font-size:1rem;background:#ffd166;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
+#overlay button:hover{transform:scale(1.05)}
+#overlay button:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<h1>🏃 Endless Runner</h1>
+<div id="score-display">Score: 0</div>
+<div id="game-container">
+<canvas id="game-canvas"></canvas>
+<div id="overlay">
+<h2 id="overlay-title">Endless Runner</h2>
+<p id="overlay-message">Tap to jump! Avoid obstacles.</p>
+<button id="start-btn">Start Game</button>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('game-canvas');
+const ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlay-title');
+const overlayMessage=document.getElementById('overlay-message');
+const startBtn=document.getElementById('start-btn');
+const scoreDisplay=document.getElementById('score-display');
+let W,H,groundY;
+let player,obstacles,score,speed,gameLoop,isRunning,obstacleTimer;
+function setupCanvas(){
+const size=Math.min(window.innerWidth-40,window.innerHeight-200);
+W=Math.floor(size);H=Math.floor(size);
+canvas.width=W;canvas.height=H;
+groundY=H-40;
+}
+function initGame(){
+player={x:W*0.2,y:groundY,w:30,h:30,v:0,jumping:false};
+obstacles=[];score=0;speed=3;
+obstacleTimer=0;
+updateScoreDisplay();
+draw();
+}
+function jump(){
+if(isRunning&&!player.jumping){
+player.v=-10;player.jumping=true;
+}
+}
+function update(){
+player.v+=0.5;player.y+=player.v;
+if(player.y>=groundY){player.y=groundY;player.v=0;player.jumping=false;}
+obstacleTimer++;
+if(obstacleTimer>Math.max(40,80-score*2)){
+const h=20+Math.random()*40;
+obstacles.push({x:W,y:groundY-h,w:20,h:h});
+obstacleTimer=0;
+}
+for(let i=obstacles.length-1;i>=0;i--){
+const o=obstacles[i];
+o.x-=speed;
+if(o.x+o.w<player.x){
+obstacles.splice(i,1);score++;updateScoreDisplay();
+if(score%10===0)speed+=0.3;
+continue;
+}
+if(player.x+player.w>o.x&&player.x<o.x+o.w&&player.y>o.y){
+gameOver();return;
+}
+}
+draw();
+}
+function draw(){
+ctx.fillStyle='#16213e';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#2d5a27';ctx.fillRect(0,groundY,W,H-groundY);
+ctx.fillStyle='#FFD700';
+ctx.fillRect(player.x,player.y-player.h,player.w,player.h);
+ctx.fillStyle='#FF6B35';
+ctx.fillRect(player.x+5,player.y-player.h-5,8,8);
+for(const o of obstacles){
+ctx.fillStyle='#ff6b6b';
+ctx.fillRect(o.x,o.y,o.w,o.h);
+ctx.fillStyle='#cc5555';
+ctx.fillRect(o.x,o.y,o.w,5);
+}
+}
+function gameOver(){
+isRunning=false;clearInterval(gameLoop);
+overlayTitle.textContent='Game Over';
+overlayMessage.textContent='Score: '+score+' | Speed: '+(speed-3).toFixed(1);
+startBtn.textContent='Play Again';
+overlay.classList.remove('hidden');
+}
+function updateScoreDisplay(){scoreDisplay.textContent='Score: '+score;}
+startBtn.addEventListener('click',()=>{
+overlay.classList.add('hidden');
+initGame();isRunning=true;
+gameLoop=setInterval(update,1000/60);
+});
+canvas.addEventListener('touchstart',(e)=>{e.preventDefault();jump();},{passive:false});
+canvas.addEventListener('mousedown',jump);
+document.addEventListener('keydown',(e)=>{
+if(e.code==='Space'){e.preventDefault();jump();}
+});
+window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
+setupCanvas();initGame();
+</script>
+</body>
+</html>

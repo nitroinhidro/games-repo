@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Flappy Bird</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
+h1{font-size:1.8rem;color:#ffd166;margin-bottom:.5rem}
+#score-display{font-size:1.1rem;margin-bottom:.5rem;color:#aaa}
+#game-container{position:relative;border:2px solid #ffd166;border-radius:8px;overflow:hidden}
+canvas{display:block;background:#87CEEB}
+#overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#overlay.hidden{display:none}
+#overlay h2{font-size:1.8rem;margin-bottom:.8rem;color:#ffd166}
+#overlay p{font-size:1rem;margin-bottom:1rem;color:#ccc}
+#overlay button{padding:.7rem 2rem;font-size:1rem;background:#ffd166;color:#1a1a2e;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
+#overlay button:hover{transform:scale(1.05)}
+#overlay button:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<h1>🐦 Flappy Bird</h1>
+<div id="score-display">Score: 0</div>
+<div id="game-container">
+<canvas id="game-canvas"></canvas>
+<div id="overlay">
+<h2 id="overlay-title">Flappy Bird</h2>
+<p id="overlay-message">Tap to flap through the pipes!</p>
+<button id="start-btn">Start Game</button>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('game-canvas');
+const ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlay-title');
+const overlayMessage=document.getElementById('overlay-message');
+const startBtn=document.getElementById('start-btn');
+const scoreDisplay=document.getElementById('score-display');
+let W,H;
+const gravity=0.4;
+const flapForce=-7;
+const pipeWidth=60;
+const pipeGap=160;
+const pipeSpeed=2.5;
+let bird,pipes,score,gameLoop,isRunning,pipeTimer;
+function setupCanvas(){
+const size=Math.min(window.innerWidth-40,window.innerHeight-200);
+W=Math.floor(size);H=Math.floor(size);
+canvas.width=W;canvas.height=H;
+}
+function initGame(){
+bird={x:W*0.3,y:H/2,v:0,r:15};
+pipes=[];score=0;
+pipeTimer=0;
+updateScoreDisplay();
+draw();
+}
+function placePipe(){
+const minY=80;const maxY=H-pipeGap-80;
+const gapY=Math.random()*(maxY-minY)+minY;
+pipes.push({x:W,top:gapY,bot:gapY+pipeGap,passed:false});
+}
+function flap(){
+if(isRunning){bird.v=flapForce;}
+}
+function update(){
+bird.v+=gravity;bird.y+=bird.v;
+pipeTimer++;
+if(pipeTimer>90){placePipe();pipeTimer=0;}
+for(let i=pipes.length-1;i>=0;i--){
+const p=pipes[i];
+p.x-=pipeSpeed;
+if(!p.passed&&p.x+pipeWidth<bird.x){
+p.passed=true;score++;updateScoreDisplay();
+}
+if(p.x<-pipeWidth)pipes.splice(i,1);
+}
+if(bird.y+bird.r>H||bird.y-bird.r<0){gameOver();return;}
+for(const p of pipes){
+if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+pipeWidth){
+if(bird.y-bird.r<p.top||bird.y+bird.r>p.bot){gameOver();return;}
+}
+}
+draw();
+}
+function draw(){
+ctx.fillStyle='#87CEEB';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#4CAF50';
+for(const p of pipes){
+ctx.fillRect(p.x,0,pipeWidth,p.top);
+ctx.fillRect(p.x,p.top+pipeGap,pipeWidth,H-p.top-pipeGap);
+ctx.fillStyle='#388E3C';
+ctx.fillRect(p.x-5,p.top-20,pipeWidth+10,20);
+ctx.fillRect(p.x-5,p.bot,pipeWidth+10,20);
+ctx.fillStyle='#4CAF50';
+}
+ctx.fillStyle='#FFD700';
+ctx.beginPath();ctx.arc(bird.x,bird.y,bird.r,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#FFF';
+ctx.beginPath();ctx.arc(bird.x+5,bird.y-3,5,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#000';
+ctx.beginPath();ctx.arc(bird.x+6,bird.y-3,2,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#FF6B35';
+ctx.beginPath();
+ctx.moveTo(bird.x+bird.r,bird.y);
+ctx.lineTo(bird.x+bird.r+10,bird.y+3);
+ctx.lineTo(bird.x+bird.r,bird.y+6);
+ctx.fill();
+}
+function gameOver(){
+isRunning=false;clearInterval(gameLoop);
+overlayTitle.textContent='Game Over';
+overlayMessage.textContent='Score: '+score;
+startBtn.textContent='Play Again';
+overlay.classList.remove('hidden');
+}
+function updateScoreDisplay(){scoreDisplay.textContent='Score: '+score;}
+startBtn.addEventListener('click',()=>{
+overlay.classList.add('hidden');
+initGame();isRunning=true;
+gameLoop=setInterval(update,1000/60);
+});
+canvas.addEventListener('touchstart',(e)=>{e.preventDefault();flap();},{passive:false});
+canvas.addEventListener('mousedown',flap);
+document.addEventListener('keydown',(e)=>{
+if(e.code==='Space'){e.preventDefault();flap();}
+});
+window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
+setupCanvas();initGame();
+</script>
+</body>
+</html>
