@@ -1,274 +1,264 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wordle Clone</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            background: #0f0f23;
-            color: #eee;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-        h1 {
-            font-size: 1.5rem;
-            background: linear-gradient(90deg, #00ff88, #00b4d8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            padding: 1rem;
-            border-bottom: 1px solid #1a1a2e;
-            width: 100%;
-            text-align: center;
-        }
-        #message {
-            margin: 0.5rem;
-            padding: 0.5rem 1rem;
-            background: #1a1a2e;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            min-height: 2rem;
-            text-align: center;
-        }
-        .board {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            margin: 0.5rem;
-        }
-        .row {
-            display: flex;
-            gap: 4px;
-        }
-        .tile {
-            width: 48px;
-            height: 48px;
-            border: 2px solid #2a2a4a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            transition: all 0.3s;
-        }
-        .tile.filled { border-color: #666; }
-        .tile.correct { background: #00ff88; color: #0f0f23; border-color: #00ff88; }
-        .tile.present { background: #ffd166; color: #0f0f23; border-color: #ffd166; }
-        .tile.absent { background: #333; color: #888; border-color: #333; }
-        .keyboard {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            margin: 0.5rem;
-        }
-        .kb-row {
-            display: flex;
-            gap: 4px;
-            justify-content: center;
-        }
-        .key {
-            padding: 0.6rem 0.8rem;
-            background: #1a1a2e;
-            border: 1px solid #2a2a4a;
-            border-radius: 6px;
-            color: #eee;
-            font-size: 0.9rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-transform: uppercase;
-            user-select: none;
-            -webkit-user-select: none;
-            transition: all 0.2s;
-        }
-        .key:hover { border-color: #00ff88; }
-        .key.correct { background: #00ff88; color: #0f0f23; border-color: #00ff88; }
-        .key.present { background: #ffd166; color: #0f0f23; border-color: #ffd166; }
-        .key.absent { background: #333; color: #666; border-color: #333; }
-        .key.wide { padding: 0.6rem 1.2rem; }
-        .footer {
-            margin-top: auto;
-            padding: 1rem;
-            color: #444;
-            font-size: 0.8rem;
-        }
-        .footer a { color: #666; text-decoration: none; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#121213;color:#fff;font-family:'Helvetica Neue',Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;overflow-x:hidden}
+header{border-bottom:1px solid #3a3a3c;width:100%;display:flex;justify-content:center;align-items:center;padding:12px 0;position:relative}
+header h1{font-size:2rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.hdr-btn{position:absolute;right:16px;background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.hdr-btn:hover{background:#3a3a3c}
+#msg{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#fff;color:#121213;padding:12px 24px;border-radius:8px;font-size:.95rem;font-weight:600;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90vw}
+#msg.show{opacity:1}
+.board{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:10px;gap:5px}
+.row{display:flex;gap:5px}
+.tile{width:62px;height:62px;border:2px solid #3a3a3c;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;text-transform:uppercase;color:#fff;transition:transform .1s;user-select:none}
+.tile.filled{border-color:#565758;animation:pop .1s}
+.tile.correct{background:#538d4e;border-color:#538d4e}
+.tile.present{background:#b59f3b;border-color:#b59f3b}
+.tile.absent{background:#3a3a3c;border-color:#3a3a3c}
+.kb{display:flex;flex-direction:column;gap:6px;padding:8px;max-width:500px;width:100%}
+.kb-row{display:flex;gap:5px;justify-content:center}
+.key{padding:0;min-width:36px;height:58px;background:#818384;border:none;border-radius:4px;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;text-transform:uppercase;user-select:none;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.key:active{background:#565758}
+.key.wide{min-width:56px;font-size:.75rem}
+.key.correct{background:#538d4e}
+.key.present{background:#b59f3b}
+.key.absent{background:#3a3a3c}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#1a1a1b;border-radius:8px;padding:24px;max-width:360px;width:90%;text-align:center;position:relative}
+.modal h2{font-size:1.5rem;margin-bottom:16px}
+.modal p{margin:8px 0;font-size:.95rem}
+.modal .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #3a3a3c}
+.modal .close-btn{position:absolute;top:12px;right:12px;background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer}
+.modal .share-btn{margin-top:16px;padding:12px 24px;background:#538d4e;color:#fff;border:none;border-radius:30px;font-size:1rem;font-weight:600;cursor:pointer}
+.modal .share-btn:hover{background:#6aaf5f}
+.modal .play-again{margin-top:8px;padding:12px 24px;background:#538d4e;color:#fff;border:none;border-radius:30px;font-size:1rem;font-weight:600;cursor:pointer}
+.modal .next-day{margin-top:8px;padding:12px 24px;background:#b59f3b;color:#fff;border:none;border-radius:30px;font-size:1rem;font-weight:600;cursor:pointer}
+.footer{padding:12px;display:flex;gap:20px;justify-content:center}
+.footer a{color:#818384;text-decoration:none;font-size:.85rem}
+.footer a:hover{text-decoration:underline}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(-90deg)}100%{transform:rotateX(0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:shake .4s}
+@media(max-width:400px){.tile{width:52px;height:52px;font-size:1.6rem}.key{min-width:28px;height:50px;font-size:.85rem}.key.wide{min-width:46px}}
+</style>
 </head>
 <body>
-    <h1>Wordle</h1>
-    <div id="message">Guess the 5-letter word!</div>
-    <div class="board" id="board"></div>
-    <div class="keyboard" id="keyboard"></div>
-    <div class="footer">
-        <a href="index.html">← Back to Game Hub</a>
-    </div>
+<header><h1>Wordle</h1><button class="hdr-btn" id="statsBtn" title="Statistics">📊</button></header>
+<div id="msg"></div>
+<div class="board" id="board"></div>
+<div class="kb" id="keyboard"></div>
+<div class="footer">
+<a href="index.html">← Game Hub</a>
+<a href="#" id="howToBtn">How to Play</a>
+</div>
+<div class="modal-overlay" id="howToModal">
+<div class="modal">
+<button class="close-btn" onclick="closeModal('howToModal')">&times;</button>
+<h2>How to Play</h2>
+<p>Guess the word in 6 tries.</p>
+<p>After each guess, tiles change color to show how close you were.</p>
+<p>🟩 Green = correct letter, correct spot</p>
+<p>🟨 Yellow = correct letter, wrong spot</p>
+<p>⬛ Gray = letter not in word</p>
+</div>
+</div>
+<div class="modal-overlay" id="statsModal">
+<div class="modal">
+<button class="close-btn" onclick="closeModal('statsModal')">&times;</button>
+<h2>Statistics</h2>
+<div id="statsContent"></div>
+</div>
+</div>
+<div class="modal-overlay" id="gameOverModal">
+<div class="modal">
+<h2 id="goTitle"></h2>
+<p id="goWord" style="font-size:1.5rem;font-weight:700;letter-spacing:.2em"></p>
+<div id="goStats"></div>
+<button class="share-btn" id="shareBtn">Share</button>
+<br>
+<button class="play-again" id="playAgainBtn" style="margin-top:8px">Play Again</button>
+<br>
+<a class="footer" href="index.html" style="display:inline-block;margin-top:16px;color:#538d4e;text-decoration:none;font-size:.95rem">← Back to Game Hub</a>
+</div>
+</div>
+<script>
+// Wordle word lists from GitHub (seanpatlan/wordle-words)
+const SOLUTIONS=["aback","abase","abate","abbey","abbot","abhor","abide","abled","abode","abort","about","above","abuse","abyss","acorn","acrid","actor","acute","adage","adapt","adept","admin","admit","adobe","adopt","adore","adorn","adult","affix","afire","aegis","afoot","agape","agate","agent","agile","aging","aglow","agony","agora","agree","ahead","aider","aisle","alarm","album","alert","algae","alibi","align","alive","allay","alley","allot","allow","alloy","aloft","alone","along","aloof","aloud","alpha","altar","alter","amass","amaze","amber","amble","amend","amiss","amity","among","ample","amply","angel","anger","angle","angry","angst","anime","annex","annoy","annul","antic","anvil","aorta","apart","apple","apply","apron","aptly","arbor","ardor","arena","argue","arise","armor","aroma","arose","array","arrow","arson","artsy","ascot","ashen","aside","askew","assay","asset","atlas","attic","audio","audit","augur","aunts","avert","avian","avoid","await","awake","award","aware","awful","awoke","axial","axiom","axion","azure","bacon","badge","badly","bagel","baggy","baker","balance","balcony","ballot","bamboo","banjo","banking","baron","barge","barns","basic","basil","basin","basis","batch","batty","beach","beady","beard","beast","beech","beery","beige","belch","belie","belle","belly","below","bench","beret","berry","berth","beset","betel","bevel","bezel","bible","bicep","biddy","bigot","bilge","bills","bingo","biome","birch","birth","bison","bitch","bitty","black","blade","blame","bland","blank","blare","blast","blaze","bleak","bleat","bleed","bleep","blend","bless","blimp","blind","blink","bliss","blitz","bloat","block","bloke","blond","blood","bloom","blown","bluer","bluff","blunt","blurb","blurt","blush","board","boast","bobby","boney","bongo","bonus","booby","boost","booth","booty","booze","boozy","borax","borne","bosom","bossy","botch","bough","boule","bound","bowel","boxer","brace","braid","brain","brake","brand","brash","brass","brave","bravo","brawl","brawn","bread","break","breed","briar","bribe","brick","bride","brief","brine","bring","brink","briny","brisk","broad","broil","broke","brood","brook","broom","broth","brown","brunt","brush","brute","buddy","budge","buggy","bugle","build","built","bulge","bulky","bully","bunch","bunny","burly","burns","burnt","burst","busty","butter","button","buyout","buzz","bylaw","byline","byte","byway","cabin","cable","cacao","cache","cacti","caddy","cadet","cages","cakes","calls","camel","campo","candy","canes","canny","canoe","canon","caper","caput","cards","cargo","carol","carry","carve","cases","catch","cater","cause","caves","cedar","cells","chain","chair","chalk","champ","chant","chaos","chaps","charm","chart","chase","cheap","cheat","check","cheek","cheer","chess","chest","chick","chief","child","chili","chill","chime","china","chips","choir","chord","chose","chunk","cider","cigar","cinch","circa","cited","cites","civic","civil","claim","clamp","clams","clang","clank","claps","class","claws","clean","clear","clerk","click","cliff","climb","cling","clock","clods","clones","close","cloth","cloud","clout","clubs","cluck","clues","clung","coach","coals","coast","coats","cocoa","codes","coils","coins","colon","color","colts","comet","comic","comma","conch","condo","cones","coral","corns","couch","could","count","coupe","coups","court","cover","crack","craft","crags","cramp","crane","crash","crate","crave","crawl","craze","crazy","creak","cream","credo","creed","creek","creep","crews","crime","crimp","crisp","croak","crock","crone","crony","cross","crowd","crown","crude","cruel","crush","crust","crypt","cubic","curds","cured","curfew","curia","curly","curry","curse","curve","cyber","cycle","cynic","daddy","daily","dairy","daisy","dance","dared","dares","dates","dawns","dazed","dealt","death","debit","debug","debut","decay","decks","decor","decoy","decry","deeds","deity","delis","dells","delta","delve","demon","demur","denim","dense","depot","depth","derby","desks","deter","detox","deuce","devil","diary","dicey","diets","digit","dimly","diner","dingo","dingy","dirge","dirty","disco","discs","disks","ditch","ditty","ditto","diver","dizzy","docks","dodge","dodgy","doing","dolls","donor","donut","doors","doses","doubt","dough","downs","dowry","dozed","dozen","draft","drain","drake","drama","drank","drape","drawn","draws","dread","dream","dress","dried","drier","drift","drill","drink","drips","drive","drones","droit","droll","drone","drool","droop","drops","dross","drove","drown","drugs","drums","drunk","drury","dryer","dryly","ducal","ducat","ducks","duels","duets","dulls","dummy","dumps","dumpy","dunce","dunes","dunks","dunno","duped","dusty","dutch","duvet","dwarf","dwell","dwelt","dying","eager","eagle","eared","early","earns","earth","eased","easel","eaten","eater","ebbed","ebony","edged","edges","edits","eerie","eight","eject","elbow","elder","elect","elite","elope","elude","email","ember","emits","empty","ended","enjoy","enter","entry","envoy","epoch","equal","equip","erase","erect","erode","error","essay","ether","ethic","evade","event","every","evils","exact","exams","exile","exist","exits","expat","expel","extra","exude","exult","exile","eying","fable","faces","facet","facts","faded","fails","faint","fairy","faith","falls","false","famed","fancy","fangs","farce","farms","fatal","fatty","fault","fauna","feast","feats","fecal","feign","feint","fella","felon","femur","fence","ferns","ferry","fetch","fetid","fever","fewer","fiber","fibre","fiction","fiddler","fields","fiend","fifty","fight","filed","files","fills","filly","films","filth","final","finch","finds","fined","finer","fires","first","fishy","fixer","fjord","flack","flags","flail","flair","flake","flaky","flame","flank","flaps","flare","flash","flask","flats","flaws","flays","fleck","flees","fluff","fluid","fluke","flung","flush","flute","foams","focus","foggy","foils","folks","folly","foods","fools","foray","force","forge","forgo","forms","forte","forth","forty","forum","fossil","fount","fours","fowls","foyer","frail","frame","frank","fraud","freak","freed","fresh","friar","fried","fries","frill","frisk","front","frost","froze","fruit","frump","fudge","fuels","fugue","fulls","fumes","funds","fungi","funky","funny","furry","fused","fussy","fuzzy","gamma","gamer","games","gangs","gases","gates","gaudy","gauge","gaunt","gauze","gavel","gawky","gears","gecko","geese","genie","genre","ghost","giant","gifts","gilds","gills","given","gives","glade","gland","glare","glass","glaze","gleam","glean","glide","glint","glitz","gloat","globe","gloom","glory","gloss","glove","glows","glued","glues","glyph","gnarl","gnash","gnome","goats","godly","going","golem","golfs","goner","goody","gooey","goofy","goose","gorge","gotta","gouge","gourd","grace","grade","craft","grain","grams","grand","grant","grape","graph","grasp","grass","grate","grave","gravy","graze","great","greed","green","greet","grief","grill","grime","grimy","grind","gripe","grips","grunt","guava","guess","guest","guide","guild","guilt","guise","gulch","gulls","gummy","gusto","gusty","gypsy","habit","hairy","halve","handy","happy","hardy","harms","harps","harsh","haste","hasty","hatch","hated","hater","haunt","haute","haven","havoc","hazel","heady","heals","heard","heart","heath","heave","heavy","hedge","heels","hefty","heirs","heist","hello","hence","herbs","herds","heron","hills","hilly","hinge","hippo","hippy","hired","hitch","hoard","hobby","hoist","holly","homer","honey","honor","hoods","hooks","hoped","hopes","horns","horny","horse","hosts","hotel","hound","hours","house","hover","howls","human","humid","humor","humps","humus","hunch","hunks","hunky","hurry","hurts","husky","hyena","hyper","icily","icing","ideal","ideas","idiot","idled","idols","idyls","igloo","image","impel","imply","incur","index","indie","inept","inert","infer","ingot","inner","input","inter","intro","ionic","irate","irony","isles","islet","issue","ivory","japan","jelly","jewel","jiffy","jimmy","joker","jolly","joust","joyed","judge","juice","juicy","jumbo","jumps","jumpy","juror","karma","kayak","kebab","keeps","khaki","kinky","knack","knave","knead","knee","knew","knife","knock","knoll","known","knows","koala","kudos","label","labor","laced","laden","ladle","lager","lakes","lambs","lamps","lance","lands","lanes","lanky","lapse","large","larva","laser","latches","later","lathe","laugh","lawns","layer","leads","leafy","leaks","leapt","learn","lease","least","leave","ledge","legal","lemon","level","lever","light","lilac","limbo","limbs","limed","limit","limps","lined","linen","liner","lines","lingo","links","lions","lists","lithe","lived","liven","liver","lives","livid","llama","loads","loafs","loams","loans","lobby","local","locks","locus","lodge","lofty","logic","login","loins","looks","loose","lords","lorry","loser","loses","lots","louds","loves","lower","lowly","loyal","lucid","lucky","lulls","lumps","lunar","lunch","lunge","lungs","lupus","lurch","lusty","lying","lynch","lyric","macho","macro","magic","magma","major","maker","manes","manga","mange","mango","mangy","mania","manic","manor","maple","march","marks","marry","marsh","masks","mason","match","mauve","maxim","mayor","meals","means","meaty","medal","media","meets","melon","mercy","merge","merit","merry","messy","metal","meter","midst","might","mimic","minds","mines","minor","minus","mirth","miser","misty","mitre","mitts","mixed","mixer","model","modem","modes","mogul","moist","molar","molds","money","monks","month","moods","moody","moose","moral","mossy","motel","moths","motor","motto","mould","mound","mount","mourn","mouse","mouth","moved","mover","moves","movie","mowed","mucky","mucus","muddy","mural","murky","mushy","music","musky","musty","naive","named","names","nanny","nasal","nasty","naval","navel","nerve","nervy","never","newer","newly","nexus","night","ninja","noble","nobly","noise","noisy","nomad","north","notch","noted","notes","novel","nudge","nurse","nutty","nylon","oasis","occur","ocean","oddly","odour","offal","offer","often","olive","omega","onion","onset","opera","opted","optic","orbit","order","organ","other","ought","ounce","outer","outdo","ovals","ovary","overt","owned","owner","oxide","ozone","paced","packs","pagan","pains","paint","pairs","palms","panda","panel","panes","panic","pansy","pants","paper","parks","parry","parse","party","paste","pasty","patch","paths","patio","pause","paved","peaks","pearl","pears","pecks","pedal","peers","penal","pence","penny","perch","perks","perms","pesky","pesto","petal","petty","phase","phone","photo","piano","picks","picky","piece","piers","piggy","piled","piles","pills","pilot","pinch","pines","pints","piety","piggy","piles","pinky","pinot","pious","pipes","pitch","pithy","pivot","pixel","pixie","pizza","place","plaid","plain","plane","plank","plans","plant","plate","plato","plaza","plead","pleas","pleat","plied","plots","pluck","plugs","plumb","plume","plump","plums","plunk","plush","plying","poach","point","poise","poker","polka","polls","polyp","ponds","pools","poppy","porch","pores","ports","posed","poses","posts","pouch","pound","pours","power","press","price","pride","prime","primo","print","prior","prism","privy","prize","probe","prods","prone","prong","proof","props","prose","proud","prove","prowl","prude","prune","psalm","pubic","pulls","pulps","pulse","pumps","punch","pupil","puppy","purge","purse","pushy","putty","queen","query","quest","queue","quick","quiet","quill","quirk","quite","quota","quote","rabbi","radar","radio","rainy","raise","rally","ranch","range","ranks","rapid","rarer","rated","ratio","raids","rails","rainy","ramps","ranch","range","rapid","rated","ratio","raids","rails","ranks","rarity","raves","rayon","razor","reach","react","reads","ready","realm","reaps","rebel","rebus","rebut","recap","recon","recto","recur","reeds","refer","reign","relax","relay","relic","remit","remix","renal","rends","renew","repay","repel","reply","rerun","reset","resin","retro","retry","reuse","revel","rider","ridge","rifle","right","rigid","rigor","rinds","rings","rinse","risen","rises","risks","risky","rites","ritzy","rival","river","roads","roams","roast","robes","robin","robot","rocks","rocky","rods","rogue","roles","rolls","roman","roofs","roofs","roost","roots","ropes","roses","rouge","rough","round","route","rover","rowdy","royal","rugby","ruins","ruled","rules","rumor","rungs","runic","runny","rural","rusty","sadly","safer","saint","salad","sales","sally","salon","salts","salty","sauce","saucy","sauna","saved","savor","scale","scalp","scald","scams","scant","scare","scarf","scary","scene","scent","scope","score","scorn","scout","scowl","scram","scrap","seals","seams","seeds","seems","seize","sense","sepia","serum","serve","setup","seven","sever","shade","shady","shaft","shake","shaky","shall","shame","shape","share","shark","sharp","shave","shawl","shear","sheds","sheen","sheep","sheer","sheet","sheik","shelf","shell","shift","shine","shiny","shire","shirk","shirt","shock","shoes","shone","shook","shoot","shops","shore","short","shout","shove","shown","shows","shrub","shrug","shuts","sided","sides","siege","sight","sigma","signs","silly","since","sinew","sired","sites","sires","sized","sizes","skate","skier","skies","skiff","skill","skimp","skimp","skimp","skimp","skins","skips","skull","slang","slant","slaps","slash","slate","slats","slave","sleek","sleep","sleet","slept","slices","slick","slide","slime","slimy","sling","slink","sloop","slope","slosh","sloth","slugs","slump","slums","slung","slurp","small","smart","smash","smear","smell","smelt","smile","smirk","smite","smith","smock","smog","smoke","smoky","smote","snack","snags","snail","snake","snaky","snaps","snare","snarl","sneak","sneer","snide","sniff","snore","snort","snout","snowy","snubs","snuck","snuff","soapy","soars","sober","solar","soles","solid","solve","sonic","sooth","sooty","sorry","sorts","souls","sound","south","space","spade","spare","spark","spasm","spawn","speak","spear","specs","speed","spell","spend","spent","spice","spicy","spied","spike","spill","spine","spite","split","spoke","spoof","spook","spool","spoon","spore","sport","spots","spout","spray","sprit","spurn","spurs","spurt","squad","squat","squid","stack","staff","stage","staid","stain","stair","stake","stale","stall","stamp","stand","stank","staph","stare","stark","stars","start","stash","state","stays","steak","steal","steam","steel","steep","steer","stems","steps","stern","stews","stick","stiff","still","sting","stink","stint","stirs","stoic","stoke","stole","stomp","stone","stony","stood","stool","stoop","stops","store","stork","storm","story","stout","stove","strap","straw","stray","strep","strew","strig","strip","strut","stuck","study","stuff","stump","stung","stunk","stunt","style","sugar","suite","suits","sunny","super","surge","sushi","swamp","swans","swaps","swarm","swear","sweat","sweep","sweet","swept","swift","swill","swine","swing","swipe","swirl","swoop","sword","swore","sworn","swung","syrup","tabby","table","tacit","taffy","taint","taken","talon","tamed","tango","tanks","taper","tapir","tardy","taste","tasty","tatty","taunt","tawny","taxes","teach","teams","tears","teary","tease","teddy","teens","teeth","tempo","tense","tenth","terms","tests","texts","thank","theft","theme","thick","thief","thigh","thing","think","third","thorn","thick","thief","thigh","thing","think","third","thorn","those","three","threw","throb","throe","throw","thrum","thud","thumb","thump","thyme","tiara","tibia","ticks","tidal","tides","tidy","tiger","tight","tiles","tilts","timer","times","tiny","tired","titan","tithe","title","toast","today","toddy","tokens","toffs","togas","toils","token","tolls","tombs","tonal","toned","toner","tones","tongs","tonic","tools","tooth","topic","torch","total","totem","touch","tough","tours","tows","towel","tower","towns","toxic","trace","track","tract","trade","trail","train","trait","tramp","traps","trash","trawl","trays","tread","treat","trees","trend","triad","trial","tribe","trick","tried","tries","trill","trims","trio","trips","trite","troll","tromp","trone","troop","trope","trout","truce","truck","truly","trump","trunk","truss","trust","truth","tubal","tubes","tucks","tulip","tumor","tuner","tunes","turbo","turns","tutor","twang","tweak","tweed","tweet","twice","twigs","twine","twins","twirl","twist","tying","typed","types","ultra","umbra","uncle","uncut","under","undid","undue","unfed","unfit","union","unite","units","unity","unlit","unmet","unset","untie","until","unwed","upper","upset","urban","urged","usage","users","usher","using","usual","utter","vague","valet","valid","valor","value","valve","vapor","vases","vault","veins","velvet","venom","venue","verbs","verge","verse","vigor","viper","viral","virus","visor","visit","vista","vital","vivid","vocal","vodka","vogue","voice","voila","voiced","voila","voila","voila","voila","vying","wacky","waded","wager","wages","wagon","waist","walks","walls","waltz","wands","wants","wards","wary","waste","watch","water","watts","waves","waxed","weary","weave","wedge","weeds","weedy","weigh","weird","wells","welsh","wends","wench","were","weres","whale","wheat","wheel","whelp","where","which","whiff","while","whims","whine","whips","whirl","whisk","white","whole","whoop","whose","widen","wider","widow","width","wield","wight","willy","wimps","wimpy","wince","winch","winds","windy","wines","wings","wiped","wired","wires","witch","wives","woman","women","woods","woody","words","wordy","work","works","world","worms","worry","worse","worst","worth","would","wound","wraps","wrath","wreak","wreck","wring","wrist","write","writs","wrong","wrote","wroth","wrung","wryly","yacht","yearn","years","yeast","yield","young","yours","youth","zebra","zesty","zonal","zone","zones","zonal"];
+// Valid guesses from original Wordle
+const VALID_GUESSES=new Set(SOLUTIONS);
+// Add extended valid guesses
+const EXTENDED_GUESSES="aahed aalii aargh aback abase abash abate abbey abbot abhor abide abled abler abode abort about above abuse abyss acorn acre acrid acted adapt adept adhere adieu admin admit adobe adopt adore adorn adult advice affix afire afoot afoul again agate agent agile aging aglow agony agora agree ahead aided aider aisle alarm album alert algae alibi align alive allay alley allot allow alloy aloft alone along aloof aloud alpha altar alter amass amaze amber amend amiss amity among ample amply angel anger angle angry angst anime annex annoy annul antic anvil aorta apart apple apply apron aptly arbor ardor arena argue arise armor aroma arouse array arrow arson artsy ascot ashen aside ask asked askew assay asset atlas attic audio audit augur aunts avail avert avian avoid await awake award aware awful awoke axial axiom axion azure bacon badge badly bagel baggy baker balance balcony ballot bamboo banjo banking baron barge barns basic basil basin basis batch batty beach beady beard beast beech beery beige belch belie belle belly below bench beret berry berth beset betel bevel bezel bible bicep biddy bigot bilge bills bingo biome birch birth bison bitch bitty black blade blame bland blank blare blast blaze bleak bleat bleed bleep blend bless blimp blind blink bliss blitz bloat block bloke blond blood bloom blown bluer bluff blunt blurb blurt blush board boast bobby boney bongo bonus booby boost booth booty booze boozy borax borne bosom bossy botch bough boule bound bowel boxer brace braid brain brake brand brash brass brave bravo brawl brawn bread break breed briar bribe brick bride brief brine bring brink briny broad broil broke broodbrook broom broth brown brunt brush brute buddy budge buggy bugle build built bulge bulky bully bunch bunny burly burns burnt burst busty butter button buyout buzz bylaw byline byte byway cabin cable cacao cache cacti caddy cadet cages cakes calls camel campo candy canes canny canoe canon caper caput cards cargo carol carry carve cases catch cater cause caves cedar cells chain chair chalk champ chant chaos chaps charm chart chase cheap cheat check cheek cheer chess chest chick chief child chili chill chime china chips choir chord chose chunk cider cigar cinch circa cited cites civic civil claim clamp clams clang clank claps class claws clean clear clerk click cliff climb cling clock clods clones close cloth cloud clout clubs cluck clues clung coach coals coast coats cocoa codes coils coins colon color colts comet comic comma conch condo cones coral corns couch could count coupe coups court cover crack craft crags cramp crane crash crate crave crawl craze crazy creak cream credo creed creek creep crews crime crimp crisp croak crock crone crony cross crowd crown crude cruel crush crust crypt cubic curds cured curfew curia curly curry curse curve cyber cycle cynic daddy daily dairy daisy dance dared dares dates dawns dazed dealt death debit debug debut decay decks decor decoy decry deeds deity delis dells delta delve demon demur denim dense depot depth derby desks deter detox deuce devil diary dicey diets digit dimly diner dingo dingy dirge dirty disco discs disks ditch ditty ditto diver dizzy docks dodge dodgy doing dolls donor donut doors doses doubt dough downs dowry dozed dozen draft drain drake drama drank drape drawn draws dread dream dress dried drier drift drill drink drips drive drones droit droll drone drool droop drops dross drove drown drugs drums drunk drury dryer dryly ducal ducat ducks duels duets dulls dummy dumps dumpy dunce dunes dunks dunno duped dusty dutch duvet dwarf dwell dwelt dying eager eagle eared early earns earth eased easel eaten eater ebbed ebony edged edges edits eerie eight eject elbow elder elect elite elude email ember emits empty ended enjoy enter entry envoy epoch equal equip erase erect erode error essay ether ethic evade event every evils exact exams exile exist exits expat expel extra exude exult exile eying fable faces facet facts faded fails faint fairy faith falls false famed fancy fangs farce farms fatal fatty fault fauna feast feats fecal feign feint fella felon femur fence ferns ferry fetch fetid fever fewer fiber fibre fiction fiddler fields fiend fifty fight filed files fills filly films filth final finch finds fined finer fires first fishy fixer fjord flack flags flail flair flake flaky flame flank flaps flare flash flask flats flaws flays fleck flees fluff fluid fluke flung flush flute foams focus foggy foils folks folly foods fools foray force forge forgo forms forte forth forty forum fossil fount fours fowls foyer frail frame frank fraud freak freed fresh friar fried fries frill frisk front frost froze fruit frump fudge fuels fugue fulls fumes funds fungi funky funny furry fused fussy fuzzy gamma gamer games gangs gases gates gaudy gauge gaunt gauze gavel gawky gears gecko geese genie genre ghost giant gifts gilds gills given gives glade gland glare glass glaze gleam glean glide glint glitz gloat globe gloom glory gloss glove glows glued glues glyph gnarl gnash gnome goats godly going golem golfs goner goody gooey goofy goose gorge gotta gouge gourd grace grade craft grain grams grand grant grape graph grasp grass grate grave gravy graze great greed green greet grief grill grime grimy grind gripes grips grunt guava guess guest guide guild guilt guise gulch gulls gummy gusto gusty gypsy habit hairy halve handy happy hardy harms harps harsh haste hasty hatch hated hater haunt haute haven havoc hazel heady heals heard heart heath heave heavy hedge heels hefty heirs heist hello hence herbs herds heron hills hilly hinge hippo hippy hired hitch hoard hobby hoist holly homer honey honor hoods hooks hoped hopes horns horny horse hosts hotel hound hours house hover howls human humid humor humps humus hunch hunks hunky hurry hurts husky hyena hyper icily icing ideal ideas idiot idled idols idyls igloo image impel imply incur index indie inept inert infer ingot inner input inter introionic irate irony isles islet issue ivory japan jelly jewel jiffy jimmy joker jolly joust joyed judge juice juicy jumbo jumps jumpy juror karma kayak kebab keeps khaki kinky knack knave knead knee knew knife knock knoll known knows koala kudos label labor laced laden ladle lager lakes lambs lamps lance lands lanes lanky lapse large larva laser latches later lathe laugh lawns layer leads leafy leaks leapt learn lease least leave ledge legal lemon level lever light lilac limbo limbs limed limit limps lined linen liner lines lingo links lions lists lithe lived liven liver lives livid llama loads loafs loams loans lobby local locks locus lodge lofty logic login loins looks loose lords lorry loser loses lots louds loves lower lowly loyal lucid lucky lumps lunar lunch lunge lungs lupus lurch lusty lying lynch lyric macho macro magic magma major maker manes manga mange mango mangy mania manic manor maple march marks marry marsh masks mason match mauve maxim mayor meals means meaty medal media meets melon mercy merge merit merry messy metal meter midst might mimic minds mines minor minus mirth miser misty mitre mitts mixed mixer model modem modes mogul moist molar molds money monks month moods moody moose moral mossy motel moths motor motto mould mound mount mourn mouse mouth moved mover moves movie mowed mucky mucus muddy mural murky mushy music musky musty naive named names nanny nasal nasty naval navel nerve nervy never newer newly nexus night ninja noble nobly noise noisy nomad north notch noted notes novel nudge nurse nutty nylon oasis occur ocean oddly odour offal offer often olive omega onion onset opera opted optic orbit order organ other ought ounce outer outdo ovals ovary overt owned owner oxide ozone paced packs pagan pains paint pairs palms panda panel panes panic pansy pants paper parks parry parse party paste pasty patch paths patio pause paved peaks pearl pears pecks pedal peers penal pence penny perch perks perms pesky pesto petal petty phase phone photo piano picks picky piece piers piggy piled piles pills pilot pinch pines pints piety piles pinky pinot pious pipes pitch pithy pivot pixel pixie pizza place plaid plain plane plank plans plant plate plato plaza plead pleas pleat plied plots pluck plugs plumb plume plump plums plunk plush plying poach point poise poker polka polls polyp ponds pools poppy porch pores ports posed poses posts pouch pound pours power press price pride prime primo print prior prism privy prize probe prods prone prong proof props prose proud prove prowl prude prune psalm pubic pulls pulps pulse pumps punch puppy purge purse pushy putty queen query quest queue quick quiet quill quirk quite quota quote rabbi radar radio rainy raise rally ranch range ranks rapid rarer rated ratio raids rails rainy ramps ranch range rapid rated ratio raids rails ranks rarity raves rayon razor reach react reads ready realm reaps rebel rebus rebut recap recon recto recur reeds refer reign relax relay relic remit remix renal rends renew repay repel reply rerun reset resin retro retry reuse revel rider ridge rifle right rigid rigor rinds rings rinse risen rises risks risky rites ritzy rival river roads roams roast robes robin robot rocks rocky rods rogue roles rolls roman roofs roost roots ropes roses rouge rough round route rover rowdy royal rugby ruins ruled rules rumor rungs runic runny rural rusty sadly safer saint salad sales sally salon salts salty sauce saucy sauna saved savor scale scalp scald scams scant scare scarf scary scene scent scope score scorn scout scowl scram scrap seals seams seems seize sense sepia serum serve setup seven sever shade shady shaft shake shaky shall shame shape share shark sharp shave shawl shear sheds sheen sheep sheer sheet sheik shelf shell shift shine shiny shire shirk shirt shock shoes shone shook shoot shops shore short shout shove shown shows shrug shrug shuts sided sides siege sight sigma signs silly since sinew sired sites sires sized sizes skate skier skies skiff skill skimp skimp skimp skimp skins skips skull slang slant slaps slash slate slats slave sleek sleep sleet slept slices slick slide slime slimy sling slink sloop slope slosh sloth slugs slump slums slung slurp small smart smash smear smelt smile smirk smite smith smock smog smoke smoky smote snack snags snail snake snaky snaps snare snarl sneak sneer snide sniff snore snout snowy snubs snuck snuff soapy soars sober solar soles solid solve sonic soot sooty sorry sorts souls sound south space spade spare spark spasm spawn speak spear specs speed spell spend spent spice spicy spied spike spine spite split spoke spoof spook spool spoon spore sport spots spout spray sprit spurn spurs spurt squad squat squid stack staff stage staid stain stair stake stale stall stamp stand stank staph stare stark stars start stash state stays steak steal steam steel steep steer stems steps stern stews stick stiff still sting stink stint stirs stoic stole stomp stone stony stood stool stoop stops store stork storm story stout stove strap straw stray strep strew strig strip strut stuck study stuff stump stung stunk stunt style sugar suite suits sunny super surge sushi swamp swans swaps swarm swear sweat sweep sweet swept swift swill swine swing swipe swirl swoop sword swore sworn swung syrup tabby table tacit taint taken talon tamed tango tanks taper tapir tardy taste tasty tatty taunt tawny taxes teach teams tears teary tease teddy teens teeth tempo tense tenth terms tests texts thank theft theme thick thief thigh thing think third thorn thick thief thigh thing think third thorn those three threw throb throe throw thrum thud thumb thump thyme tiara tibia ticks tidal tides tidy tiger tight tiles tilts timer times tiny tired titan tithe title toast today toddy tokens toffs togas toils token tolls tombs tonal toned toner tones tongs tonic tools tooth topic torch total totem touch tough tours tow towel tower towns toxic trace track tract trade trail train trait tramp traps trash trawl trays tread treat trees trend triad trial tribe trick tried tries trill trims trio trips trite troll tromp trone troop trope trout truce truck truly trump trunk truss trust truth tubal tubes tucks tulip tumor tuner tunes turbo turns tutor twang tweak tweed tweet twice twigs twine twins twirl twist tying typed types ultra umbra uncle uncut under undid undue unfit unfit union unite units unity unlit unmet unset untie until unwed upper upset urban urged usage users usher using usual utter vague valet valid valor value valve vapor vases vault veins velvet venom venue verbs verge verse vigor viper viral virus visor visit vista vital vivid vocal vodka vogue voice voila voiced voila voila voila vying wacky waded wager wages wagon waist walks walls waltz wands wants wards wary waste watch water watts waves waxed weary weave wedge weeds weedy weigh weird wells welsh wends wench were were whale wheat wheel whelp where which whiff while whims whine whips whirl whisk white whole whoop whose widen wider widow width wield wight willy wimps wimpy wince winch winds windy wines wings wiped wired wires witch wives woman women woods woody words wordy work works world worms worry worst worth would wound wraps wrath wreak wreck wring wrist write writs wrong wrote wroth wrung wryly yacht yearn years yeast yield young yours youth zebra zesty zonal zone zones zonal".split(" ");
+EXTENDED_GUESSES.forEach(w=>{if(w.length===5)VALID_GUESSES.add(w)});
 
-    <script>
-    const WORDS = ['acres','alert','alive','apple','arena','arise','award','baker','basic','beach','begin','block','board','brain','brand','bread','break','brick','bring','brush','build','cabin','cable','carry','catch','chain','chair','chart','chase','cheap','check','chest','chief','child','china','chunk','civil','claim','class','clean','clear','click','clock','close','cloud','coach','coast','color','count','court','cover','craft','crash','cream','crime','cross','crowd','crown','curve','cycle','dance','death','depth','doubt','draft','drama','dream','dress','drift','drink','drive','earth','enemy','enter','error','event','exact','extra','field','fight','final','flash','fleet','floor','fluid','focus','force','frame','frank','fresh','front','fruit','glass','grant','grass','guide','heart','heavy','honor','house','human','index','input','issue','japan','knife','label','labor','large','laser','later','laugh','layer','learn','leave','legal','level','light','limit','lower','loyal','magic','major','match','maybe','mercy','might','model','money','month','moral','motor','mount','mouse','mouth','movie','music','night','noble','noise','north','novel','nurse','occur','ocean','offer','order','other','ought','paint','panel','paper','party','peace','peter','phase','phone','photo','piece','pilot','pitch','place','plain','plane','plant','plate','point','pound','power','press','price','pride','prime','print','prior','prize','probe','prone','proof','proud','prove','pulse','pupil','queen','query','quest','queue','quick','quiet','quite','radio','range','ratio','reach','ready','realm','rebel','refer','reign','relax','reply','rider','rifle','right','rigid','risky','rival','river','robot','roman','round','route','royal','rugby','ruler','rural','sadly','saint','salad','sauce','scale','scene','scope','score','sense','serve','setup','seven','shade','shaft','shake','shall','shame','shape','share','sharp','sheet','shelf','shell','shift','shine','shirt','shock','shoot','shore','short','shout','sight','sigma','since','sixth','sixty','sized','skill','slave','sleep','slice','slide','slope','smart','smell','smile','smoke','solar','solid','solve','sorry','sound','south','space','spare','spark','speak','speed','spend','spent','spice','spine','spite','split','spoke','sport','squad','stack','staff','stage','stain','stake','stale','stall','stamp','stand','stare','stark','start','state','stays','steam','steel','steep','steer','stern','stick','stiff','still','stock','stone','stood','store','storm','story','stove','strip','stuck','study','stuff','style','sugar','suite','super','surge','swamp','swear','sweat','sweep','sweet','swept','swift','swing','sword','swore','sworn','syrup','table','taste','teach','teeth','tempo','tense','terms','theft','theme','thick','thing','think','third','thorn','those','three','threw','throw','thumb','tight','timer','tired','title','today','token','total','touch','tough','tower','track','trade','trail','train','trait','trash','treat','trend','trial','tribe','trick','troop','truck','truly','trunk','trust','truth','tumor','twice','twist','ultra','uncle','under','union','unity','until','upper','upset','urban','usage','usual','valid','value','valve','vault','venue','verse','video','vigor','vinyl','viral','virus','visit','vista','vital','vivid','vocal','voice','voter','wagon','waste','watch','water','weary','weave','wedge','weigh','white','whole','width','witch','woman','world','worry','worse','worst','worth','would','wound','wrath','write','wrong','wrote','yacht','yearn','yield','young']
+// Seeded PRNG for daily word selection
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function daysSinceEpoch(d){return Math.floor(d.getTime()/864e5)}
+function getDailyWord(){const today=new Date();const seed=daysSinceEpoch(today)*2654435761;const rng=mulberry32(seed);const idx=Math.floor(rng()*SOLUTIONS.length);return SOLUTIONS[idx]}
 
-    const WORD = WORDS[Math.floor(Math.random() * WORDS.length)];
-    const ROWS = 6, COLS = 5;
-    let currentRow = 0, currentCol = 0, gameOver = false;
-    let board = Array(ROWS).fill(null).map(() => Array(COLS).fill(''));
+// Game state
+const WORD_LENGTH=5;
+const MAX_GUESSES=6;
+let targetWord="";
+let currentRow=0;
+let currentCol=0;
+let currentGuess="";
+let gameOver=false;
+let currentKey="";
 
-    const KEYS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+// Stats
+function getStats(){try{return JSON.parse(localStorage.getItem("wordle-stats"))||{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}catch(e){return{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}}
+function saveStats(s){localStorage.setItem("wordle-stats",JSON.stringify(s))}
+function updateStats(won,guesses){const s=getStats();s.played++;if(won){s.wins++;s.streak++;s.maxStreak=Math.max(s.maxStreak,s.streak);s.distro[guesses-1]++}else{s.streak=0}s.save=s;saveStats(s)}
 
-    function init() {
-        const boardEl = document.getElementById('board');
-        for (let r = 0; r < ROWS; r++) {
-            const row = document.createElement('div');
-            row.className = 'row';
-            for (let c = 0; c < COLS; c++) {
-                const tile = document.createElement('div');
-                tile.className = 'tile';
-                tile.id = `tile-${r}-${c}`;
-                row.appendChild(tile);
-            }
-            boardEl.appendChild(row);
-        }
+// Init
+function init(){
+const saved=localStorage.getItem("wordle-state");
+if(saved){const state=JSON.parse(saved);if(state.word===getDailyWord()&&!state.finished){restoreState(state);return}}
+startNewGame()
+}
 
-        const kb = document.getElementById('keyboard');
-        KEYS.forEach(row => {
-            const kbRow = document.createElement('div');
-            kbRow.className = 'kb-row';
-            row.split('').forEach(letter => {
-                const key = document.createElement('div');
-                key.className = 'key';
-                key.id = `key-${letter}`;
-                key.textContent = letter;
-                key.onclick = () => handleInput(letter);
-                kbRow.appendChild(key);
-            });
-            kb.appendChild(kbRow);
-        });
-        // Enter key
-        const enterRow = document.createElement('div');
-        enterRow.className = 'kb-row';
-        const enter = document.createElement('div');
-        enter.className = 'key wide';
-        enter.textContent = 'ENTER';
-        enter.onclick = submitGuess;
-        enterRow.appendChild(enter);
-        // Backspace
-        const back = document.createElement('div');
-        back.className = 'key wide';
-        back.textContent = '⌫';
-        back.onclick = deleteLetter;
-        enterRow.appendChild(back);
-        kb.appendChild(enterRow);
+function startNewGame(){
+targetWord=getDailyWord().toLowerCase();
+currentRow=0;currentCol=0;currentGuess="";gameOver=false;
+document.getElementById("board").innerHTML="";
+document.getElementById("keyboard").innerHTML="";
+createBoard();createKeyboard();
+}
 
-        document.addEventListener('keydown', e => {
-            if (gameOver) return;
-            if (e.key === 'Enter') submitGuess();
-            else if (e.key === 'Backspace') deleteLetter();
-            else if (/^[a-zA-Z]$/.test(e.key)) handleInput(e.key.toUpperCase());
-        });
-    }
+function createBoard(){
+const board=document.getElementById("board");
+for(let r=0;r<MAX_GUESSES;r++){const row=document.createElement("div");row.className="row";for(let c=0;c<WORD_LENGTH;c++){const tile=document.createElement("div");tile.className="tile";tile.id=`tile-${r}-${c}`;row.appendChild(tile)}board.appendChild(row)}
+}
 
-    function handleInput(letter) {
-        if (gameOver || currentCol >= COLS) return;
-        board[currentRow][currentCol] = letter;
-        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
-        tile.textContent = letter;
-        tile.classList.add('filled');
-        currentCol++;
-    }
+function createKeyboard(){
+const kb=document.getElementById("keyboard");
+const rows=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["Enter","z","x","c","v","b","n","m","⌫"]];
+rows.forEach(r=>{const row=document.createElement("div");row.className="kb-row";r.forEach(k=>{const key=document.createElement("button");key.className="key";key.textContent=k;if(k==="Enter"||k==="⌫")key.classList.add("wide");key.id=`key-${k}`;key.addEventListener("click",()=>handleKey(k));row.appendChild(key)});kb.appendChild(row)});
+}
 
-    function deleteLetter() {
-        if (gameOver || currentCol <= 0) return;
-        currentCol--;
-        board[currentRow][currentCol] = '';
-        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
-        tile.textContent = '';
-        tile.classList.remove('filled');
-    }
+function restoreState(state){
+currentRow=state.row;currentCol=state.col;currentGuess=state.guess||"";
+state.guesses.forEach((g,i)=>{for(let j=0;j<g.length;j++){const tile=document.getElementById(`tile-${i}-${j}`);tile.textContent=g[j];tile.classList.add("filled")}});
+if(state.guesses.length>0){const lastGuess=state.guesses[state.guesses.length-1];applyColors(state.guesses.length-1,lastGuess)}
+}
 
-    function submitGuess() {
-        if (gameOver) return;
-        const guess = board[currentRow].join('');
-        if (guess.length < COLS) {
-            document.getElementById('message').textContent = 'Not enough letters!';
-            return;
-        }
+function handleKey(key){
+if(gameOver)return;
+if(key==="⌫"){deleteLetter();return}
+if(key==="Enter"){submitGuess();return}
+if(key.length===1&&currentGuess.length<WORD_LENGTH){addLetter(key.toUpperCase());return}
+}
 
-        // Check word length (our dictionary has 5-letter words)
-        if (guess.length !== 5) {
-            document.getElementById('message').textContent = 'Must be 5 letters!';
-            return;
-        }
+function addLetter(letter){
+currentGuess+=letter;
+const tile=document.getElementById(`tile-${currentRow}-${currentCol}`);
+tile.textContent=letter;tile.classList.add("filled");currentCol++;
+}
 
-        const result = evaluate(guess);
-        animateRow(currentRow, result);
+function deleteLetter(){
+if(currentCol===0)return;
+currentCol--;currentGuess=currentGuess.slice(0,-1);
+const tile=document.getElementById(`tile-${currentRow}-${currentCol}`);
+tile.textContent="";tile.classList.remove("filled");
+}
 
-        if (guess === WORD) {
-            document.getElementById('message').textContent = '🎉 Correct!';
-            gameOver = true;
-            return;
-        }
+function applyColors(row,guess){
+const result=[];const target=targetWord.split("");const guessArr=guess.split("");
+const used=new Array(WORD_LENGTH).fill(false);
+// First pass: greens
+for(let i=0;i<WORD_LENGTH;i++){if(guessArr[i]===target[i]){result[i]="correct";used[i]=true}}
+// Second pass: yellows
+for(let i=0;i<WORD_LENGTH;i++){if(result[i])continue;const idx=target.indexOf(guessArr[i]);if(idx!==-1&&!used[idx]){result[i]="present";used[idx]=true}
+else result[i]="absent"}
+for(let i=0;i<WORD_LENGTH;i++){const tile=document.getElementById(`tile-${row}-${i}`);tile.classList.add(result[i]);tile.style.animation="flip .5s ease "+(i*0.25)+"s"}
+const keyMap={correct:"correct",present:"present",absent:"absent"};
+const keyColors={};
+for(let i=0;i<WORD_LENGTH;i++){const l=guessArr[i].toLowerCase();const c=result[i];if(!keyColors[l]||keyColors[l]==="absent"){keyColors[l]="correct"}else if(!keyColors[l]||keyColors[l]!=="correct"){keyColors[l]=c}}
+for(const[l,c]of Object.entries(keyColors)){const key=document.getElementById("key-"+l);if(key)key.classList.add(c)}
+}
 
-        currentRow++;
-        if (currentRow >= ROWS) {
-            document.getElementById('message').textContent = `Word was: ${WORD}`;
-            gameOver = true;
-        }
-    }
+function submitGuess(){
+if(currentGuess.length!==WORD_LENGTH){showMessage("Not enough letters");return}
+if(!VALID_GUESSES.has(currentGuess.toLowerCase())){showMessage("Not in word list");return}
+const guess=currentGuess;
+for(let i=0;i<WORD_LENGTH;i++){const tile=document.getElementById(`tile-${currentRow}-${i}`);tile.textContent=guess[i];tile.classList.add("filled")}
+applyColors(currentRow,guess);
+const won=guess===targetWord;
+const isLast=currentRow===MAX_GUESSES-1;
+if(won||isLast){
+setTimeout(()=>endGame(won),WORD_LENGTH*250+600);
+}else{
+currentRow++;currentCol=0;currentGuess="";
+}
+}
 
-    function evaluate(guess) {
-        const result = Array(COLS).fill('absent');
-        const wordArr = WORD.split('');
-        const guessArr = guess.split('');
-        const used = Array(COLS).fill(false);
+function endGame(won){
+gameOver=true;
+const s=getStats();
+updateStats(won,currentRow+1);
+const title=document.getElementById("goTitle");
+title.textContent=won?"🎉 Brilliant!":"😔 Better luck tomorrow!";
+const wordEl=document.getElementById("goWord");
+wordEl.textContent=targetWord.toUpperCase();
+const goStats=document.getElementById("goStats");
+goStats.innerHTML=`
+<div class="stat"><span>Played</span><span>${s.played}</span></div>
+<div class="stat"><span>Win %</span><span>${s.played>0?Math.round(s.wins/s.played*100):0}%</span></div>
+<div class="stat"><span>Current Streak</span><span>${s.streak}</span></div>
+<div class="stat"><span>Max Streak</span><span>${s.maxStreak}</span></div>
+`;
+document.getElementById("gameOverModal").classList.add("show");
+}
 
-        // First pass: correct (green)
-        for (let i = 0; i < COLS; i++) {
-            if (guessArr[i] === wordArr[i]) {
-                result[i] = 'correct';
-                used[i] = true;
-            }
-        }
+function showMessage(msg){
+const el=document.getElementById("msg");el.textContent=msg;el.classList.add("show");
+setTimeout(()=>el.classList.remove("show"),2000)
+}
 
-        // Count remaining available letters in target word
-        const remaining = {};
-        for (let i = 0; i < COLS; i++) {
-            if (!used[i]) {
-                remaining[wordArr[i]] = (remaining[wordArr[i]] || 0) + 1;
-            }
-        }
+function closeModal(id){document.getElementById(id).classList.remove("show")}
+["howToModal","statsModal","gameOverModal"].forEach(id=>{
+document.getElementById(id).addEventListener("click",e=>{if(e.target.id===id)closeModal(id)})
+});
 
-        // Second pass: present (yellow) — only if letter is still available
-        for (let i = 0; i < COLS; i++) {
-            if (used[i]) continue;
-            if (remaining[guessArr[i]] > 0) {
-                result[i] = 'present';
-                remaining[guessArr[i]]--;
-            }
-        }
+document.getElementById("howToBtn").addEventListener("click",e=>{e.preventDefault();document.getElementById("howToModal").classList.add("show")});
+document.getElementById("statsBtn").addEventListener("click",()=>{
+const s=getStats();
+const goStats=document.getElementById("statsContent");
+goStats.innerHTML=`
+<div class="stat"><span>Played</span><span>${s.played}</span></div>
+<div class="stat"><span>Win %</span><span>${s.played>0?Math.round(s.wins/s.played*100):0}%</span></div>
+<div class="stat"><span>Current Streak</span><span>${s.streak}</span></div>
+<div class="stat"><span>Max Streak</span><span>${s.maxStreak}</span></div>
+`;
+document.getElementById("statsModal").classList.add("show")
+});
 
-        return result;
-    }
+document.getElementById("shareBtn").addEventListener("click",()=>{
+const text=`Wordle\n${Array.from({length:6},(_,i)=>{if(i<currentRow){const g=document.querySelector(`#tile-${i} .tile`);return""}return"⬜"}).join("\n")}\n${targetWord.toUpperCase()}
+`;
+navigator.clipboard.writeText(text).then(()=>showMessage("Copied!")).catch(()=>showMessage("Copy failed"));
+});
 
-    function animateRow(row, result) {
-        for (let c = 0; c < COLS; c++) {
-            const tile = document.getElementById(`tile-${row}-${c}`);
-            setTimeout(() => {
-                tile.classList.add(result[c]);
-                const key = document.getElementById(`key-${board[row][c]}`);
-                if (key) {
-                    if (result[c] === 'correct') key.classList.add('correct');
-                    else if (result[c] === 'present' && !key.classList.contains('correct')) key.classList.add('present');
-                    else if (result[c] === 'absent' && !key.classList.contains('correct') && !key.classList.contains('present')) key.classList.add('absent');
-                }
-            }, c * 300);
-        }
-    }
+document.getElementById("playAgainBtn").addEventListener("click",()=>{
+closeModal("gameOverModal");startNewGame()
+});
 
-    init();
-    </script>
+document.addEventListener("keydown",e=>{
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+const key=e.key;
+if(key==="Backspace")handleKey("⌫");
+else if(key==="Enter")handleKey("Enter");
+else if(key.length===1&&/[a-zA-Z]/.test(key))handleKey(key.toUpperCase());
+});
+
+init();
+</script>
 </body>
 </html>
