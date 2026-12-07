@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breakout</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        canvas {
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            background: #000;
+            margin-top: 1rem;
+        }
+        .hud {
+            display: flex;
+            gap: 2rem;
+            margin: 1rem;
+            font-size: 1rem;
+        }
+        .hud span { color: #888; }
+        .hud strong { color: #00ff88; }
+        .touch-hint {
+            color: #666;
+            font-size: 0.8rem;
+            margin: 0.5rem;
+        }
+        .footer {
+            margin-top: auto;
+            padding: 1rem;
+            color: #444;
+            font-size: 0.8rem;
+        }
+        .footer a { color: #666; text-decoration: none; }
+        #overlay {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #00ff88;
+        }
+        #overlay h2 { margin-bottom: 1rem; }
+        #overlay .btn {
+            padding: 0.6rem 1.5rem;
+            background: linear-gradient(135deg, #00ff88, #00b4d8);
+            color: #0f0f23;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div><span>Score: </span><strong id="score">0</strong></div>
+        <div><span>Lives: </span><strong id="lives">3</strong></div>
+        <div><span>Level: </span><strong id="level">1</strong></div>
+    </div>
+    <canvas id="gameCanvas" width="480" height="400"></canvas>
+    <p class="touch-hint">Move paddle with mouse/touch, or tap left/right side of canvas</p>
+    <div class="footer">
+        <a href="index.html">← Back to Game Hub</a>
+    </div>
+    <div id="overlay">
+        <h2 id="overlayTitle"></h2>
+        <p id="overlayMsg" style="color:#aaa;margin-bottom:1rem;"></p>
+        <button class="btn" onclick="resetGame()">Play Again</button>
+    </div>
+
+    <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    let paddle, ball, bricks, score, lives, level, running, animId;
+
+    function resetGame() {
+        score = 0; lives = 3; level = 1; running = true;
+        document.getElementById('overlay').style.display = 'none';
+        document.getElementById('score').textContent = '0';
+        document.getElementById('lives').textContent = '3';
+        document.getElementById('level').textContent = '1';
+        paddle = { x: W/2 - 40, y: H - 20, w: 80, h: 10 };
+        ball = { x: W/2, y: H - 40, dx: 3, dy: -3, r: 6 };
+        createBricks();
+        if (animId) cancelAnimationFrame(animId);
+        gameLoop();
+    }
+
+    function createBricks() {
+        bricks = [];
+        const rows = 4 + Math.min(level - 1, 4);
+        const cols = 8;
+        const bw = W / cols - 4;
+        const colors = ['#ff6b6b', '#ffd166', '#00ff88', '#00b4d8', '#a06cd5', '#ff9f1c'];
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                bricks.push({ x: c * (bw + 4) + 2, y: r * 20 + 30, w: bw, h: 16, color: colors[r % colors.length], alive: true });
+            }
+        }
+    }
+
+    function gameLoop() {
+        if (!running) return;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Move ball
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        // Wall collision
+        if (ball.x - ball.r < 0 || ball.x + ball.r > W) ball.dx *= -1;
+        if (ball.y - ball.r < 0) ball.dy *= -1;
+
+        // Paddle collision
+        if (ball.y + ball.r > paddle.y && ball.x > paddle.x && ball.x < paddle.x + paddle.w) {
+            ball.dy = -Math.abs(ball.dy);
+            const hit = (ball.x - paddle.x) / paddle.w;
+            ball.dx = 6 * (hit - 0.5);
+        }
+
+        // Bottom
+        if (ball.y + ball.r > H) {
+            lives--;
+            document.getElementById('lives').textContent = lives;
+            if (lives <= 0) {
+                showEnd('Game Over!', '#ff6b6b');
+                return;
+            }
+            ball.x = paddle.x + paddle.w / 2;
+            ball.y = paddle.y - 10;
+            ball.dx = 3 * (Math.random() > 0.5 ? 1 : -1);
+            ball.dy = -3;
+        }
+
+        // Brick collision
+        let alive = 0;
+        bricks.forEach(b => {
+            if (!b.alive) return;
+            alive++;
+            if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+                b.alive = false;
+                ball.dy *= -1;
+                score += 10;
+                document.getElementById('score').textContent = score;
+            }
+            ctx.fillStyle = b.color;
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+        });
+
+        if (alive === 0) {
+            level++;
+            document.getElementById('level').textContent = level;
+            ball.dx *= 1.1;
+            ball.dy *= 1.1;
+            createBricks();
+        }
+
+        // Draw paddle
+        ctx.fillStyle = '#00ff88';
+        ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+        // Draw ball
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+
+        animId = requestAnimationFrame(gameLoop);
+    }
+
+    function showEnd(title, color) {
+        running = false;
+        const ov = document.getElementById('overlay');
+        document.getElementById('overlayTitle').textContent = title;
+        document.getElementById('overlayTitle').style.color = color;
+        document.getElementById('overlayMsg').textContent = 'Final Score: ' + score;
+        ov.style.display = 'block';
+        ov.style.borderColor = color;
+    }
+
+    // Controls
+    canvas.addEventListener('mousemove', e => {
+        const rect = canvas.getBoundingClientRect();
+        paddle.x = (e.clientX - rect.left) * (W / rect.width) - paddle.w / 2;
+        paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+    });
+
+    canvas.addEventListener('touchmove', e => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        paddle.x = (touch.clientX - rect.left) * (W / rect.width) - paddle.w / 2;
+        paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        paddle.x = (touch.clientX - rect.left) * (W / rect.width) - paddle.w / 2;
+        paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+    }, { passive: false });
+
+    resetGame();
+    </script>
+</body>
+</html>

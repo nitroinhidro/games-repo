@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battleship — Online Multiplayer</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            width: 100%;
+            background: linear-gradient(135deg, #1a1a3e, #2d1b69);
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #00ff88, #00b4d8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .status {
+            margin: 1rem;
+            padding: 0.8rem 1.2rem;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 500px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .status.error { border-color: #ff6b6b; color: #ff6b6b; }
+        .status.success { border-color: #00ff88; color: #00ff88; }
+        .status.info { border-color: #ffd166; color: #ffd166; }
+        .btn {
+            display: inline-block;
+            padding: 0.6rem 1.5rem;
+            margin: 0.3rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00b4d8);
+            color: #0f0f23;
+            font-weight: 600;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(0,255,136,0.3); }
+        .btn-secondary {
+            background: #1a1a2e;
+            color: #eee;
+            border: 1px solid #2a2a4a;
+        }
+        .btn-secondary:hover { border-color: #00ff88; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .boards {
+            display: flex;
+            gap: 2rem;
+            margin: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .board-container {
+            text-align: center;
+        }
+        .board-container h3 {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 0.5rem;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 1px;
+            background: #1a1a2e;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            overflow: hidden;
+            width: min(80vw, 300px);
+            height: min(80vw, 300px);
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: #0f0f23;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            cursor: default;
+            user-select: none;
+        }
+        .cell.empty { cursor: pointer; }
+        .cell.empty:hover { background: rgba(0,255,136,0.1); }
+        .cell.ship { background: #4fc3f7; }
+        .cell.hit { background: #ff6b6b; }
+        .cell.miss { background: #333; }
+        .cell.sunk { background: #8b0000; }
+        .cell.attack-highlight { cursor: crosshair; }
+        .cell.attack-hit { background: #ff6b6b; }
+        .cell.attack-miss { background: #333; }
+        .cell.preview { background: rgba(0,255,136,0.3); }
+        .cell.preview-invalid { background: rgba(255,107,107,0.3); }
+        .placement-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ship-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ship-btn {
+            padding: 0.4rem 0.8rem;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            color: #eee;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+        .ship-btn:hover { border-color: #00ff88; }
+        .ship-btn.selected { border-color: #00ff88; background: rgba(0,255,136,0.1); }
+        .ship-btn.placed { opacity: 0.4; cursor: default; }
+        .connect-box {
+            margin: 1rem;
+            padding: 1.5rem;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 400px;
+        }
+        .connect-box input {
+            padding: 0.5rem 0.8rem;
+            background: #0f0f23;
+            border: 1px solid #2a2a4a;
+            color: #eee;
+            border-radius: 6px;
+            font-size: 1rem;
+            text-align: center;
+            width: 200px;
+            margin: 0.5rem 0;
+        }
+        .connect-box input:focus { outline: none; border-color: #00ff88; }
+        .share-code {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: #00ff88;
+            margin: 0.5rem 0;
+            user-select: all;
+        }
+        .footer {
+            margin-top: auto;
+            padding: 1rem;
+            color: #444;
+            font-size: 0.8rem;
+        }
+        .footer a { color: #666; text-decoration: none; }
+        .turn-indicator {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffd166;
+            margin: 0.5rem;
+        }
+        @media (max-width: 640px) {
+            .boards { gap: 1rem; }
+            .board { width: min(85vw, 280px); height: min(85vw, 280px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚓ Battleship</h1>
+    </div>
+
+    <div id="status" class="status info">Connecting to server...</div>
+
+    <div id="connectScreen" class="connect-box" style="display:none;">
+        <p style="margin-bottom:0.5rem;color:#888;">Share this code with a friend:</p>
+        <div id="shareCode" class="share-code"></div>
+        <button class="btn btn-secondary" onclick="copyCode()">📋 Copy Code</button>
+        <p style="margin:1rem 0 0.5rem;color:#888;">Or enter opponent's code:</p>
+        <input id="opponentInput" type="text" placeholder="Enter 6-char code" maxlength="6">
+        <br>
+        <button class="btn btn-primary" onclick="joinGame()">Join Game</button>
+    </div>
+
+    <div id="placementScreen" style="display:none; text-align:center;">
+        <div class="status info">Place your ships. Click a ship, then click the board.</div>
+        <div id="shipSelector" class="ship-selector"></div>
+        <div class="placement-controls">
+            <button class="btn btn-secondary" onclick="rotateShips()">🔄 Rotate</button>
+            <button class="btn btn-secondary" onclick="randomPlace()">🎲 Random</button>
+            <button class="btn btn-primary" onclick="startGame()">⚓ Start!</button>
+        </div>
+    </div>
+
+    <div id="gameScreen" style="display:none; text-align:center;">
+        <div id="turnIndicator" class="turn-indicator"></div>
+        <div class="boards">
+            <div class="board-container">
+                <h3>Your Fleet</h3>
+                <div id="myBoard" class="board"></div>
+            </div>
+            <div class="board-container">
+                <h3>Enemy Waters</h3>
+                <div id="enemyBoard" class="board"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <a href="index.html">← Back to Game Hub</a>
+    </div>
+
+    <script>
+    // Game state
+    const BOARD_SIZE = 10;
+    const SHIPS = [
+        { name: 'Carrier', size: 5, placed: false },
+        { name: 'Battleship', size: 4, placed: false },
+        { name: 'Cruiser', size: 3, placed: false },
+        { name: 'Submarine', size: 3, placed: false },
+        { name: 'Destroyer', size: 2, placed: false }
+    ];
+
+    let peer = null, conn = null, myId = null;
+    let myBoard, enemyBoard, myShips, enemyShips;
+    let myHits, myMisses, enemyHits, enemyMisses;
+    let selectedShip = 0, horizontal = true, isHost = false;
+    let gameStarted = false, myTurn = false, gameOver = false;
+    let opponentId = null, ready = false;
+
+    // Initialize
+    function init() {
+        myId = Math.random().toString(36).substring(2, 8).toUpperCase();
+        peer = new Peer(myId, { debug: 0 });
+
+        peer.on('open', (id) => {
+            document.getElementById('shareCode').textContent = id;
+            document.getElementById('connectScreen').style.display = 'block';
+            updateStatus('info', 'Ready! Share your code or enter a friend\'s code.');
+        });
+
+        peer.on('connection', (c) => {
+            if (conn) { c.close(); return; }
+            conn = c;
+            isHost = true;
+            setupConnection();
+        });
+
+        peer.on('error', (err) => {
+            updateStatus('error', 'Connection error: ' + err.type);
+            if (err.type === 'unavailable-id') {
+                peer = new Peer(null, { debug: 0 });
+            }
+        });
+    }
+
+    function setupConnection() {
+        conn.on('open', () => {
+            if (isHost) {
+                updateStatus('info', 'Opponent connected! Waiting for both to be ready.');
+            }
+        });
+
+        conn.on('data', (data) => {
+            handleData(data);
+        });
+
+        conn.on('close', () => {
+            updateStatus('error', 'Opponent disconnected.');
+        });
+    }
+
+    function handleData(data) {
+        switch (data.type) {
+            case 'ready':
+                ready = true;
+                if (isHost && window.ready) {
+                    startPlacement();
+                } else if (!isHost) {
+                    startPlacement();
+                }
+                break;
+            case 'ships':
+                enemyShips = data.ships;
+                renderEnemyBoard();
+                break;
+            case 'attack':
+                processAttack(data.x, data.y, true);
+                myTurn = false;
+                updateTurnIndicator();
+                break;
+            case 'miss':
+                processAttack(data.x, data.y, true);
+                myTurn = false;
+                updateTurnIndicator();
+                break;
+            case 'hit':
+                processAttack(data.x, data.y, true);
+                myTurn = false;
+                updateTurnIndicator();
+                break;
+            case 'sunk':
+                processAttack(data.x, data.y, true);
+                myTurn = false;
+                updateTurnIndicator();
+                break;
+            case 'gameover':
+                gameOver = true;
+                updateStatus('success', '🎉 You win!');
+                break;
+            case 'opponentWin':
+                gameOver = true;
+                updateStatus('error', '💀 You lost!');
+                break;
+        }
+    }
+
+    function updateStatus(type, msg) {
+        const el = document.getElementById('status');
+        el.className = 'status ' + type;
+        el.textContent = msg;
+    }
+
+    function updateTurnIndicator() {
+        if (gameOver) return;
+        document.getElementById('turnIndicator').textContent = myTurn ? '🎯 Your turn — click enemy waters!' : '⏳ Opponent\'s turn...';
+    }
+
+    function copyCode() {
+        navigator.clipboard.writeText(document.getElementById('shareCode').textContent);
+        updateStatus('info', 'Code copied to clipboard!');
+    }
+
+    function joinGame() {
+        const code = document.getElementById('opponentInput').value.toUpperCase().trim();
+        if (code.length < 4) { updateStatus('error', 'Please enter a valid code.'); return; }
+        conn = peer.connect(code, { reliable: true });
+        setupConnection();
+        isHost = false;
+        updateStatus('info', 'Connecting to opponent...');
+    }
+
+    function startPlacement() {
+        document.getElementById('connectScreen').style.display = 'none';
+        document.getElementById('placementScreen').style.display = 'block';
+        myBoard = createEmptyBoard();
+        myShips = [];
+        renderShipSelector();
+        renderMyBoard();
+    }
+
+    function createEmptyBoard() {
+        return Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+    }
+
+    function renderShipSelector() {
+        const el = document.getElementById('shipSelector');
+        el.innerHTML = '';
+        SHIPS.forEach((ship, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'ship-btn' + (i === selectedShip ? ' selected' : '') + (ship.placed ? ' placed' : '');
+            btn.textContent = `${ship.name} (${ship.size})${ship.placed ? ' ✓' : ''}`;
+            if (!ship.placed) {
+                btn.onclick = () => { selectedShip = i; renderShipSelector(); };
+            }
+            el.appendChild(btn);
+        });
+    }
+
+    function renderMyBoard() {
+        const el = document.getElementById('myBoard');
+        el.innerHTML = '';
+        for (let y = 0; y < BOARD_SIZE; y++) {
+            for (let x = 0; x < BOARD_SIZE; x++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.x = x;
+                cell.dataset.y = y;
+                if (myBoard[y][x] === 1) cell.classList.add('ship');
+                if (myBoard[y][x] === 2) cell.classList.add('hit');
+                if (myBoard[y][x] === 3) cell.classList.add('miss');
+                if (myBoard[y][x] === 4) cell.classList.add('sunk');
+                if (myBoard[y][x] === 0 && !gameStarted) {
+                    cell.classList.add('empty');
+                    cell.onclick = () => placeShip(x, y);
+                    cell.onmouseenter = () => showPreview(x, y);
+                    cell.onmouseleave = () => clearPreview();
+                }
+                el.appendChild(cell);
+            }
+        }
+    }
+
+    function renderEnemyBoard() {
+        const el = document.getElementById('enemyBoard');
+        el.innerHTML = '';
+        for (let y = 0; y < BOARD_SIZE; y++) {
+            for (let x = 0; x < BOARD_SIZE; x++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.x = x;
+                cell.dataset.y = y;
+                if (enemyBoard[y][x] === 2) cell.classList.add('hit');
+                if (enemyBoard[y][x] === 3) cell.classList.add('miss');
+                if (enemyBoard[y][x] === 4) cell.classList.add('sunk');
+                if (!gameOver && myTurn && enemyBoard[y][x] === 0) {
+                    cell.classList.add('attack-highlight');
+                    cell.onclick = () => attack(x, y);
+                }
+                el.appendChild(cell);
+            }
+        }
+    }
+
+    function placeShip(x, y) {
+        const ship = SHIPS[selectedShip];
+        if (ship.placed) return;
+        if (!canPlace(x, y, ship.size, horizontal)) return;
+        placeShipAt(x, y, ship.size, horizontal);
+        ship.placed = true;
+        renderShipSelector();
+        renderMyBoard();
+    }
+
+    function canPlace(x, y, size, horiz) {
+        if (horiz) {
+            if (x + size > BOARD_SIZE) return false;
+            return true;
+        } else {
+            if (y + size > BOARD_SIZE) return false;
+            return true;
+        }
+    }
+
+    function placeShipAt(x, y, size, horiz) {
+        for (let i = 0; i < size; i++) {
+            const px = horiz ? x + i : x;
+            const py = horiz ? y : y + i;
+            myBoard[py][px] = 1;
+        }
+        myShips.push({ x, y, size, horiz, hits: 0 });
+    }
+
+    function rotateShips() { horizontal = !horizontal; }
+
+    function randomPlace() {
+        myBoard = createEmptyBoard();
+        myShips = [];
+        SHIPS.forEach(ship => {
+            let placed = false;
+            while (!placed) {
+                const x = Math.floor(Math.random() * BOARD_SIZE);
+                const y = Math.floor(Math.random() * BOARD_SIZE);
+                const h = Math.random() > 0.5;
+                if (canPlace(x, y, ship.size, h)) {
+                    placeShipAt(x, y, ship.size, h);
+                    ship.placed = true;
+                    placed = true;
+                }
+            }
+        });
+        renderShipSelector();
+        renderMyBoard();
+    }
+
+    function startGame() {
+        if (myShips.length < 5) { updateStatus('error', 'Place all ships first!'); return; }
+        gameStarted = true;
+        enemyBoard = createEmptyBoard();
+        myHits = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+        enemyHits = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+        myMisses = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+        enemyMisses = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+
+        // Place enemy ships randomly
+        SHIPS.forEach(ship => {
+            let placed = false;
+            while (!placed) {
+                const x = Math.floor(Math.random() * BOARD_SIZE);
+                const y = Math.floor(Math.random() * BOARD_SIZE);
+                const h = Math.random() > 0.5;
+                if (canPlace(x, y, ship.size, h)) {
+                    placeShipAt(x, y, ship.size, h);
+                    ship.placed = true;
+                    placed = true;
+                }
+            }
+        });
+
+        conn.send({ type: 'ready' });
+        ready = true;
+
+        document.getElementById('placementScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+
+        myTurn = true;
+        updateTurnIndicator();
+        renderEnemyBoard();
+    }
+
+    function attack(x, y) {
+        if (!myTurn || gameOver) return;
+        if (enemyHits[y][x] !== 0) return;
+
+        const shipIdx = findShipAt(x, y, myShips);
+        if (shipIdx >= 0) {
+            myShips[shipIdx].hits++;
+            if (myShips[shipIdx].hits === myShips[shipIdx].size) {
+                markSunk(myShips[shipIdx]);
+                conn.send({ type: 'sunk', x, y });
+            } else {
+                conn.send({ type: 'hit', x, y });
+            }
+        } else {
+            conn.send({ type: 'miss', x, y });
+        }
+
+        enemyHits[y][x] = 2;
+        myHits[y][x] = 2;
+        renderMyBoard();
+        renderEnemyBoard();
+    }
+
+    function processAttack(x, y, isEnemy) {
+        const board = isEnemy ? myBoard : enemyBoard;
+        const hits = isEnemy ? myHits : enemyHits;
+        const misses = isEnemy ? myMisses : enemyMisses;
+        const ships = isEnemy ? myShips : enemyShips;
+
+        const shipIdx = findShipAt(x, y, ships);
+        if (shipIdx >= 0) {
+            ships[shipIdx].hits++;
+            if (ships[shipIdx].hits === ships[shipIdx].size) {
+                markSunk(ships[shipIdx]);
+            }
+        }
+
+        hits[y][x] = 2;
+        if (isEnemy) {
+            myHits[y][x] = 2;
+            renderMyBoard();
+        } else {
+            enemyHits[y][x] = 2;
+            renderEnemyBoard();
+        }
+    }
+
+    function findShipAt(x, y, ships) {
+        for (let i = 0; i < ships.length; i++) {
+            const s = ships[i];
+            for (let j = 0; j < s.size; j++) {
+                const px = s.horiz ? s.x + j : s.x;
+                const py = s.horiz ? s.y : s.y + j;
+                if (px === x && py === y) return i;
+            }
+        }
+        return -1;
+    }
+
+    function markSunk(ship) {
+        for (let i = 0; i < ship.size; i++) {
+            const px = ship.horiz ? ship.x + i : ship.x;
+            const py = ship.horiz ? ship.y : ship.y + i;
+            const board = myShips === SHIPS ? myBoard : enemyBoard;
+            board[py][px] = 4;
+            if (myShips === SHIPS) {
+                myHits[py][px] = 4;
+                renderMyBoard();
+            } else {
+                enemyHits[py][px] = 4;
+                renderEnemyBoard();
+            }
+        }
+        checkGameOver();
+    }
+
+    function checkGameOver() {
+        const myAlive = SHIPS.every(s => s.placed && s.hits < s.size);
+        const enemyAlive = SHIPS.every(s => s.placed && s.hits < s.size);
+        if (!myAlive) {
+            gameOver = true;
+            conn.send({ type: 'opponentWin' });
+            updateStatus('error', '💀 You lost! All ships sunk.');
+        } else if (!enemyAlive) {
+            gameOver = true;
+            conn.send({ type: 'gameover' });
+            updateStatus('success', '🎉 You win! All enemy ships sunk.');
+        }
+    }
+
+    function showPreview(x, y) {
+        if (!gameStarted) {
+            const ship = SHIPS[selectedShip];
+            const valid = canPlace(x, y, ship.size, horizontal);
+            for (let i = 0; i < ship.size; i++) {
+                const px = horizontal ? x + i : x;
+                const py = horizontal ? y : y + i;
+                if (px < BOARD_SIZE && py < BOARD_SIZE) {
+                    const cells = document.getElementById('myBoard').children;
+                    const idx = py * BOARD_SIZE + px;
+                    if (cells[idx]) {
+                        cells[idx].classList.add(valid ? 'preview' : 'preview-invalid');
+                    }
+                }
+            }
+        }
+    }
+
+    function clearPreview() {
+        document.querySelectorAll('.preview, .preview-invalid').forEach(c => {
+            c.classList.remove('preview', 'preview-invalid');
+        });
+    }
+
+    init();
+    </script>
+</body>
+</html>

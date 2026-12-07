@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Clone</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h1 {
+            font-size: 1.5rem;
+            background: linear-gradient(90deg, #00ff88, #00b4d8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            padding: 1rem;
+            border-bottom: 1px solid #1a1a2e;
+            width: 100%;
+            text-align: center;
+        }
+        #message {
+            margin: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #1a1a2e;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            min-height: 2rem;
+            text-align: center;
+        }
+        .board {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: 0.5rem;
+        }
+        .row {
+            display: flex;
+            gap: 4px;
+        }
+        .tile {
+            width: 48px;
+            height: 48px;
+            border: 2px solid #2a2a4a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+        .tile.filled { border-color: #666; }
+        .tile.correct { background: #00ff88; color: #0f0f23; border-color: #00ff88; }
+        .tile.present { background: #ffd166; color: #0f0f23; border-color: #ffd166; }
+        .tile.absent { background: #333; color: #888; border-color: #333; }
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: 0.5rem;
+        }
+        .kb-row {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+        }
+        .key {
+            padding: 0.6rem 0.8rem;
+            background: #1a1a2e;
+            border: 1px solid #2a2a4a;
+            border-radius: 6px;
+            color: #eee;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: all 0.2s;
+        }
+        .key:hover { border-color: #00ff88; }
+        .key.correct { background: #00ff88; color: #0f0f23; border-color: #00ff88; }
+        .key.present { background: #ffd166; color: #0f0f23; border-color: #ffd166; }
+        .key.absent { background: #333; color: #666; border-color: #333; }
+        .key.wide { padding: 0.6rem 1.2rem; }
+        .footer {
+            margin-top: auto;
+            padding: 1rem;
+            color: #444;
+            font-size: 0.8rem;
+        }
+        .footer a { color: #666; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <h1>Wordle</h1>
+    <div id="message">Guess the 5-letter word!</div>
+    <div class="board" id="board"></div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="footer">
+        <a href="index.html">← Back to Game Hub</a>
+    </div>
+
+    <script>
+    const WORDS = ['about','acres','alert','alive','apple','arena','arise','award','baker','basic','beach','begin','bird','block','board','brain','brand','bread','break','brick','bring','brush','build','burn','bus','cabin','cable','carry','catch','chain','chair','chart','chase','cheap','check','chest','chief','child','china','chunk','civil','claim','class','clean','clear','click','clock','close','cloud','coach','coast','color','count','court','cover','craft','crash','cream','crime','cross','crowd','crown','curve','cycle','dance','death','depth','doubt','draft','drama','dream','dress','drift','drink','drive','earth','enemy','enter','error','event','exact','extra','field','fight','file','final','flash','fleet','floor','fluid','focus','force','frame','frank','fresh','front','fruit','glass','grant','grass','guide','heart','heavy','honor','house','human','index','input','issue','japan','joseph','knife','label','labor','large','laser','later','laugh','layer','learn','leave','legal','level','light','limit','lock','long','look','lord','lower','loyal','magic','major','map','match','maybe','mercy','might','model','money','month','moral','motor','mount','mouse','mouth','movie','music','night','noble','noise','north','novel','nurse','occur','ocean','offer','order','other','ought','paint','panel','paper','party','peace','peter','phase','phone','photo','piece','pilot','pitch','place','plain','plane','plant','plate','play','point','pound','power','press','price','pride','prime','print','prior','prize','probe','prone','proof','proud','prove','pulse','pupil','queen','query','quest','queue','quick','quiet','quite','radio','range','ratio','reach','ready','realm','rebel','refer','reign','relax','reply','rider','rifle','right','rigid','risky','rival','river','robot','roman','round','route','royal','rugby','ruler','rural','sadly','saint','salad','sauce','scale','scene','scope','score','sense','serve','setup','seven','shade','shaft','shake','shall','shame','shape','share','sharp','sheet','shelf','shell','shift','shine','shirt','shock','shoot','shore','short','shout','sight','sigma','since','sixth','sixty','sized','skill','slave','sleep','slice','slide','slope','smart','smell','smile','smoke','solar','soldier','solid','solve','sorry','sound','south','space','spare','spark','speak','speed','spend','spent','spice','spine','spite','split','spoke','sport','squad','stack','staff','stage','stain','stake','stale','stall','stamp','stand','stare','stark','start','state','stays','steam','steel','steep','steer','stern','stick','stiff','still','stock','stone','stood','store','storm','story','stove','strip','stuck','study','stuff','style','sugar','suite','super','surge','swamp','swear','sweat','sweep','sweet','swept','swift','swing','sword','swore','sworn','syrup','table','taste','teach','teeth','tempo','tense','terms','theft','theme','thick','thing','think','third','thorn','those','three','threw','throw','thumb','tight','timer','tired','title','today','token','total','touch','tough','tower','track','trade','trail','train','trait','trash','treat','trend','trial','tribe','trick','troop','truck','truly','trunk','trust','truth','tumor','twice','twist','ultra','uncle','under','union','unity','until','upper','upset','urban','usage','usual','valid','value','valve','vault','venue','verse','video','vigor','vinyl','viral','virus','visit','vista','vital','vivid','vocal','voice','voter','wagon','waste','watch','water','weary','weave','wedge','weigh','weight','white','whole','width','witch','woman','world','worry','worse','worst','worth','would','wound','wrath','write','wrong','wrote','yacht','yearn','yield','young','youth'];
+
+    const WORD = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const ROWS = 6, COLS = 5;
+    let currentRow = 0, currentCol = 0, gameOver = false;
+    let board = Array(ROWS).fill(null).map(() => Array(COLS).fill(''));
+
+    const KEYS = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+
+    function init() {
+        const boardEl = document.getElementById('board');
+        for (let r = 0; r < ROWS; r++) {
+            const row = document.createElement('div');
+            row.className = 'row';
+            for (let c = 0; c < COLS; c++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.id = `tile-${r}-${c}`;
+                row.appendChild(tile);
+            }
+            boardEl.appendChild(row);
+        }
+
+        const kb = document.getElementById('keyboard');
+        KEYS.forEach(row => {
+            const kbRow = document.createElement('div');
+            kbRow.className = 'kb-row';
+            row.split('').forEach(letter => {
+                const key = document.createElement('div');
+                key.className = 'key';
+                key.id = `key-${letter}`;
+                key.textContent = letter;
+                key.onclick = () => handleInput(letter);
+                kbRow.appendChild(key);
+            });
+            kb.appendChild(kbRow);
+        });
+        // Enter key
+        const enterRow = document.createElement('div');
+        enterRow.className = 'kb-row';
+        const enter = document.createElement('div');
+        enter.className = 'key wide';
+        enter.textContent = 'ENTER';
+        enter.onclick = submitGuess;
+        enterRow.appendChild(enter);
+        // Backspace
+        const back = document.createElement('div');
+        back.className = 'key wide';
+        back.textContent = '⌫';
+        back.onclick = deleteLetter;
+        enterRow.appendChild(back);
+        kb.appendChild(enterRow);
+
+        document.addEventListener('keydown', e => {
+            if (gameOver) return;
+            if (e.key === 'Enter') submitGuess();
+            else if (e.key === 'Backspace') deleteLetter();
+            else if (/^[a-zA-Z]$/.test(e.key)) handleInput(e.key.toUpperCase());
+        });
+    }
+
+    function handleInput(letter) {
+        if (gameOver || currentCol >= COLS) return;
+        board[currentRow][currentCol] = letter;
+        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+        tile.textContent = letter;
+        tile.classList.add('filled');
+        currentCol++;
+    }
+
+    function deleteLetter() {
+        if (gameOver || currentCol <= 0) return;
+        currentCol--;
+        board[currentRow][currentCol] = '';
+        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+        tile.textContent = '';
+        tile.classList.remove('filled');
+    }
+
+    function submitGuess() {
+        if (gameOver) return;
+        const guess = board[currentRow].join('');
+        if (guess.length < COLS) {
+            document.getElementById('message').textContent = 'Not enough letters!';
+            return;
+        }
+
+        // Check word length (our dictionary has 5-letter words)
+        if (guess.length !== 5) {
+            document.getElementById('message').textContent = 'Must be 5 letters!';
+            return;
+        }
+
+        const result = evaluate(guess);
+        animateRow(currentRow, result);
+
+        if (guess === WORD) {
+            document.getElementById('message').textContent = '🎉 Correct!';
+            gameOver = true;
+            return;
+        }
+
+        currentRow++;
+        if (currentRow >= ROWS) {
+            document.getElementById('message').textContent = `Word was: ${WORD}`;
+            gameOver = true;
+        }
+    }
+
+    function evaluate(guess) {
+        const result = Array(COLS).fill('absent');
+        const wordArr = WORD.split('');
+        const guessArr = guess.split('');
+        const used = Array(COLS).fill(false);
+
+        // First pass: correct
+        for (let i = 0; i < COLS; i++) {
+            if (guessArr[i] === wordArr[i]) {
+                result[i] = 'correct';
+                used[i] = true;
+            }
+        }
+
+        // Second pass: present
+        for (let i = 0; i < COLS; i++) {
+            if (used[i]) continue;
+            const idx = wordArr.indexOf(guessArr[i]);
+            if (idx >= 0 && !used[idx]) {
+                result[i] = 'present';
+                used[idx] = true;
+            }
+        }
+
+        return result;
+    }
+
+    function animateRow(row, result) {
+        for (let c = 0; c < COLS; c++) {
+            const tile = document.getElementById(`tile-${row}-${c}`);
+            setTimeout(() => {
+                tile.classList.add(result[c]);
+                const key = document.getElementById(`key-${board[row][c]}`);
+                if (key) {
+                    const current = key.className;
+                    if (result[c] === 'correct') key.className = 'key correct';
+                    else if (result[c] === 'present' && !key.classList.contains('correct')) key.className = 'key present';
+                    else if (result[c] === 'absent' && !key.classList.contains('correct') && !key.classList.contains('present')) key.className = 'key absent';
+                }
+            }, c * 300);
+        }
+    }
+
+    init();
+    </script>
+</body>
+</html>
