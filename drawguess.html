@@ -84,6 +84,19 @@ let isDrawing=false,lastX=0,lastY=0;
 let currentColor='#000',brushSize=3;
 let currentWord='',isDrawingPhase=false;
 let guesses=[],myScore=0,opponentScore=0;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 const words=['cat','dog','tree','sun','moon','fish','bird','star','rain','fire','book','phone','cake','music','dance','flower','ocean','mountain','rocket','unicorn','dragon','pizza','guitar','rainbow','ghost'];
 function setupCanvas(){
 const size=Math.min(window.innerWidth-30,window.innerHeight-350);
@@ -184,6 +197,7 @@ statusEl.textContent=msg.guess+' guessed!';
 break;
 case'correct':
 myScore++;
+playSound(523,0.2,'sine');
 wordDisplay.textContent='✅ Correct! Score: '+myScore;
 break;
 case'next':

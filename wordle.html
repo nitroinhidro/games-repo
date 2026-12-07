@@ -111,6 +111,19 @@ let currentCol=0;
 let currentGuess="";
 let gameOver=false;
 let currentKey="";
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 
 // Stats
 function getStats(){try{return JSON.parse(localStorage.getItem("wordle-stats"))||{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}catch(e){return{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}}
@@ -160,6 +173,7 @@ function addLetter(letter){
 currentGuess+=letter;
 const tile=document.getElementById(`tile-${currentRow}-${currentCol}`);
 tile.textContent=letter;tile.classList.add("filled");currentCol++;
+playSound(440,0.05,'sine');
 }
 
 function deleteLetter(){
@@ -203,6 +217,7 @@ function endGame(won){
 gameOver=true;
 const s=getStats();
 updateStats(won,currentRow+1);
+if(won){playSound(523,0.3,'sine')}else{playSound(220,0.3,'sawtooth')}
 const title=document.getElementById("goTitle");
 title.textContent=won?"🎉 Brilliant!":"😔 Better luck tomorrow!";
 const wordEl=document.getElementById("goWord");
