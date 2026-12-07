@@ -1,1 +1,58 @@
-1|# 🎮 Game Hub — 16 Browser Games\n2|\n3|A collection of **16 fully browser-based games** that work on desktop and mobile. No downloads, no installs, no ads — just open and play.\n4|\n5|## 🚀 Play Now\n6|\n7|**Game Menu:** https://nitroinhidro.github.io/games-repo/\n8|\n9|**GitHub Repo:** https://github.com/nitroinhidro/games-repo\n10|\n11|---\n12|\n13|## 📋 Games\n14|\n15|### 🎯 Single Player\n16|\n17|| Game | Description | Play |\n18||------|-------------|------|\n19|| 🐍 **Snake** | Eat food, grow longer, don't hit yourself! Swipe or use on-screen buttons. | [snake.html](snake.html) |\n20|| 🐦 **Flappy Bird** | Tap to flap through the pipes. How far can you get? | [flappy.html](flappy.html) |\n21|| 🧠 **Memory Match** | Find all 8 matching pairs of emoji cards. Fewest moves wins. | [memory.html](memory.html) |\n22|| 🎯 **Whack-a-Mole** | Tap moles before they hide! 30 seconds, score as many as you can. | [whack.html](whack.html) |\n23|| 🏃 **Endless Runner** | Tap to jump over obstacles. Speed increases every 10 points. | [runner.html](runner.html) |\n24|| 💣 **Minesweeper** | 10x10 grid with 10 hidden mines. Right-click or long-press to flag. | [minesweeper.html](minesweeper.html) |\n25|| 🧩 **2048** | Swipe to merge tiles. Combine numbers to reach 2048! | [2048.html](2048.html) |\n26|| 🏁 **Space Invaders** | Classic arcade shooter. Defend Earth from waves of aliens! | [space-invaders.html](space-invaders.html) |\n27|\n28|### 👥 Multiplayer\n29|\n30|| Game | Description | Play |\n31||------|-------------|------|\n32|| 🏓 **Pong** | 2-player local. Tap left half = Player 1 paddle, right half = Player 2. First to 10 wins. | [pong.html](pong.html) |\n33|| 🎮 **Tic-Tac-Toe** | Classic X and O. Take turns on the same device. | [tictactoe.html](tictactoe.html) |\n34|| 🎨 **Draw & Guess** | **Online multiplayer!** One player draws, the other guesses. Connect via WebRTC code exchange. | [drawguess.html](drawguess.html) |\n35|| ⚓ **Battleship** | **Online multiplayer!** Place your ships and take turns attacking. Connect via WebRTC. | [battleship.html](battleship.html) |\n36|\n37|---\n38|\n39|## 🎨 Draw & Guess — How It Works\n40|\n41|The only game that requires two people:\n42|\n43|1. **Player 1** opens the game, taps the \"📋 Copy\" button to generate an offer code\n44|2. **Player 1** sends that code to Player 2 (via any messaging app)\n45|3. **Player 2** pastes the code into the input field and taps \"📥 Paste & Join\"\n46|4. **Player 2** gets an answer code — sends it back to Player 1\n47|5. **Player 1** pastes the answer code — now they're connected via WebRTC!\n48|6. Either player can press \"📝 Word\" to start drawing. The other player guesses by typing.\n49|\n50|> ⚠️ Both players need to be on the same page. The connection is peer-to-peer (no server stores your data).\n51|\n52|---\n53|\n54|## 🏗️ Tech Stack\n55|\n56|- **100% vanilla HTML + CSS + JavaScript** — zero dependencies\n57|- **WebRTC** for Draw & Guess and Battleship peer-to-peer multiplayer\n58|- **Responsive design** — works on phones, tablets, and desktops\n59|- **Touch controls** — swipe, tap, and on-screen buttons where needed\n60|- **No build step** — just open the HTML file in any browser\n61|\n62|---\n63|\n64|## 📱 Mobile Support\n65|\n66|All games are optimized for mobile:\n67|- Touch/swipe controls\n68|- Responsive canvas sizing\n69|- On-screen buttons for precision games (Snake, Pong)\n70|- No zoom on tap (touch-action CSS)\n71|\n72|---\n73|\n74|## 📂 File Structure\n75|\n76|```\n77|games-repo/\n78|├── index.html          ← Game menu / hub\n79|├── snake.html          ← 🐍 Snake\n80|├── flappy.html         ← 🐦 Flappy Bird\n81|├── memory.html         ← 🧠 Memory Match\n82|├── whack.html          ← 🎯 Whack-a-Mole\n83|├── runner.html         ← 🏃 Endless Runner\n84|├── minesweeper.html    ← 💣 Minesweeper\n85|├── 2048.html           ← 🧩 2048\n86|├── space-invaders.html ← 🏁 Space Invaders\n87|├── pong.html           ← 🏓 Pong\n88|├── tictactoe.html      ← 🎮 Tic-Tac-Toe\n89|├── drawguess.html      ← 🎨 Draw & Guess\n90|├── battleship.html     ← ⚓ Battleship\n91|└── about.html          ← About this project\n92|```\n93|\n94|---\n95|\n96|## 🚀 Local Development\n97|\n98|```bash\n99|cd games-repo\n100|python3 -m http.server 8082\n101|# Open http://localhost:8082\n102|```\n103|\n104|---\n105|\n106|## 📄 License\n107|\n108|MIT — Feel free to fork, modify, and share!", "path": "/opt/data/public/games-repo/README.md"}
+# 🎮 Game Hub
+
+**15 browser games — no downloads, no installs, no ads.**
+
+Play now: https://nitroinhidro.github.io/games-repo/
+
+---
+
+## Games
+
+### Single Player
+
+| Game | Description |
+|------|-------------|
+| 🐍 Snake | Eat food, grow longer, don't hit yourself |
+| 🐦 Flappy Bird | Tap to flap through the pipes |
+| 🧠 Memory Match | Find all 8 matching emoji pairs |
+| 🎯 Whack-a-Mole | Tap moles before they hide |
+| 🏃 Endless Runner | Jump over obstacles — speed increases |
+| 💣 Minesweeper | 10x10 grid, 10 hidden mines |
+| 🧩 2048 | Swipe to merge tiles |
+| 🏁 Space Invaders | Classic arcade shooter |
+| 🧱 Breakout | Smash the bricks with a bouncing ball |
+| 🟦 Tetris | Stack falling blocks, clear lines |
+| 📝 Wordle | Guess the 5-letter word in 6 tries |
+
+### Multiplayer
+
+| Game | Description |
+|------|-------------|
+| 🏓 Pong | Local 2-player — first to 10 wins |
+| ❌ Tic-Tac-Toe | Classic X and O |
+| 🎨 Draw & Guess | Online multiplayer via WebRTC |
+| ⚓ Battleship | Online multiplayer via WebRTC |
+
+---
+
+## Tech
+
+- 100% vanilla HTML/CSS/JS — zero dependencies
+- WebRTC for peer-to-peer multiplayer
+- Responsive design with touch controls
+- No build step required
+
+---
+
+## Local Development
+
+```bash
+cd games-repo
+python3 -m http.server 8082
+```
+
+Open http://localhost:8082
+
+---
+
+MIT License
