@@ -45,7 +45,21 @@ const flapForce=-7;
 const pipeWidth=60;
 const pipeGap=160;
 const pipeSpeed=2.5;
-let bird,pipes,score,gameLoop,isRunning,isGameOver,pipeTimer;
+let bird,pipes,score,gameLoop,isRunning,isGameOver,pipeTimer,highScore;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+highScore=parseInt(localStorage.getItem('flappy_high'))||0;
 function setupCanvas(){
 const size=Math.max(300,Math.min(window.innerWidth-40,window.innerHeight-200));
 W=Math.floor(size);H=Math.floor(size);
@@ -64,7 +78,7 @@ const gapY=Math.random()*(maxY-minY)+minY;
 pipes.push({x:W,top:gapY,bot:gapY+pipeGap,passed:false});
 }
 function flap(){
-if(isRunning){bird.v=flapForce;}
+if(isRunning){bird.v=flapForce;playSound(440,0.08,'sine');}
 }
 function update(){
 bird.v+=gravity;bird.y+=bird.v;
@@ -75,6 +89,12 @@ const p=pipes[i];
 p.x-=pipeSpeed;
 if(!p.passed&&p.x+pipeWidth<bird.x){
 p.passed=true;score++;updateScoreDisplay();
+playSound(523,0.1,'sine');
+if(score>highScore){
+highScore=score;
+localStorage.setItem('flappy_high',highScore);
+playSound(659,0.15,'sine');
+}
 }
 if(p.x<-pipeWidth)pipes.splice(i,1);
 }
@@ -112,8 +132,9 @@ ctx.fill();
 }
 function gameOver(){
 isRunning=false;isGameOver=true;clearInterval(gameLoop);
+playSound(220,0.3,'sawtooth');
 overlayTitle.textContent='Game Over';
-overlayMessage.textContent='Score: '+score;
+overlayMessage.textContent='Score: '+score+' | Best: '+highScore;
 startBtn.textContent='Play Again';
 overlay.classList.remove('hidden');
 }

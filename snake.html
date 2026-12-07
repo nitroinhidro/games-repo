@@ -44,6 +44,7 @@ canvas{display:block;background:#111}
 <button id="down">▼</button>
 <button id="right">▶</button>
 </div>
+<button id="pause-btn" style="margin-top:.5rem;padding:.4rem 1rem;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;font-size:.9rem">⏸ Pause</button>
 <script>
 const canvas=document.getElementById('game-canvas');
 const ctx=canvas.getContext('2d');
@@ -54,7 +55,20 @@ const startBtn=document.getElementById('start-btn');
 const scoreEl=document.getElementById('score');
 const highEl=document.getElementById('high');
 let W,H,gridSize,cols,rows;
-let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten;
+let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten,isPaused;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 function setupCanvas(){
 const size=Math.max(300,Math.min(window.innerWidth-50,window.innerHeight-320));
 const gs=Math.max(15,Math.floor(size/20));
@@ -66,9 +80,9 @@ function initGame(){
 const cx=Math.floor(cols/2),cy=Math.floor(rows/2);
 snake=[{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
 direction={x:1,y:0};nextDirection={x:1,y:0};
-score=0;foodEaten=0;
+score=0;foodEaten=0;isPaused=false;
 scoreEl.textContent='0';
-highScore=parseInt(highEl.textContent)||0;
+highScore=parseInt(localStorage.getItem('snake_high'))||0;
 highEl.textContent=highScore;
 placeFood();
 draw();
@@ -88,7 +102,12 @@ snake.unshift(head);
 if(head.x===food.x&&head.y===food.y){
 score++;scoreEl.textContent=score;
 foodEaten++;
-if(score>highScore){highScore=score;highEl.textContent=highScore;}
+playSound(523,0.1,'sine');
+if(score>highScore){
+highScore=score;highEl.textContent=highScore;
+localStorage.setItem('snake_high',highScore);
+playSound(659,0.15,'sine');
+}
 placeFood();
 }else{
 snake.pop();
@@ -119,10 +138,25 @@ ctx.fillRect(s.x*gridSize+gridSize*2/3+ex,s.y*gridSize+gridSize/4+ey,3,3);
 }
 function gameOver(){
 isRunning=false;clearInterval(gameLoop);
+playSound(220,0.3,'sawtooth');
 overlayTitle.textContent='Game Over';
 overlayMessage.textContent='Score: '+score;
 startBtn.textContent='Play Again';
 overlay.classList.remove('hidden');
+}
+function togglePause(){
+if(!isRunning)return;
+isPaused=!isPaused;
+if(isPaused){
+clearInterval(gameLoop);
+overlayTitle.textContent='Paused';
+overlayMessage.textContent='Tap to resume';
+startBtn.textContent='Resume';
+overlay.classList.remove('hidden');
+}else{
+overlay.classList.add('hidden');
+gameLoop=setInterval(update,120-foodEaten*2);
+}
 }
 function setDirection(dx,dy){
 if(direction.x===-dx&&direction.y===-dy)return;
@@ -143,7 +177,9 @@ if(e.key==='ArrowUp')setDirection(0,-1);
 if(e.key==='ArrowDown')setDirection(0,1);
 if(e.key==='ArrowLeft')setDirection(-1,0);
 if(e.key==='ArrowRight')setDirection(1,0);
+if(e.key===' ')togglePause();
 });
+document.getElementById('pause-btn').addEventListener('click',togglePause);
 let touchStartX,touchStartY;
 canvas.addEventListener('touchstart',(e)=>{
 e.preventDefault();

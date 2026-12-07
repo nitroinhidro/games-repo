@@ -109,8 +109,22 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 
-    let player, bullets, enemies, enemyBullets, score, lives, level, running, animId, enemyDir, enemySpeed;
+    let player, bullets, enemies, enemyBullets, score, lives, level, running, animId, enemyDir, enemySpeed, highScore;
     let keys = { left: false, right: false };
+    let audioCtx=null;
+    function playSound(freq,duration,type='square'){
+    try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=audioCtx.createOscillator();
+    const gain=audioCtx.createGain();
+    osc.type=type;osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    osc.start();osc.stop(audioCtx.currentTime+duration);
+    }catch(e){}
+    }
+    highScore=parseInt(localStorage.getItem('invaders_high'))||0;
 
     function resetGame() {
         score = 0; lives = 3; level = 1; running = true;
@@ -170,10 +184,11 @@
             if (b.y > H) enemyBullets.splice(i, 1);
             // Hit player
             if (b.x > player.x && b.x < player.x + player.w && b.y > player.y && b.y < player.y + player.h) {
-                enemyBullets.splice(i, 1);
-                lives--;
-                document.getElementById('lives').textContent = lives;
-                if (lives <= 0) { showEnd('Game Over!', '#ff6b6b'); return; }
+            enemyBullets.splice(i, 1);
+            lives--;
+            document.getElementById('lives').textContent = lives;
+            playSound(220,0.15,'sine');
+            if (lives <= 0) { playSound(165,0.3,'sawtooth'); showEnd('Game Over!', '#ff6b6b'); return; }
             }
         });
 
@@ -214,10 +229,12 @@
             enemies.forEach(e => {
                 if (!e.alive) return;
                 if (b.x > e.x && b.x < e.x + e.w && b.y > e.y && b.y < e.y + e.h) {
-                    e.alive = false;
-                    bullets.splice(bi, 1);
-                    score += 10;
-                    document.getElementById('score').textContent = score;
+                e.alive = false;
+                bullets.splice(bi, 1);
+                score += 10;
+                document.getElementById('score').textContent = score;
+                playSound(523,0.1,'sine');
+                if(score>highScore){highScore=score;localStorage.setItem('invaders_high',highScore);}
                 }
             });
         });
@@ -240,7 +257,8 @@
         if (e.key === 'ArrowLeft') keys.left = true;
         if (e.key === 'ArrowRight') keys.right = true;
         if (e.key === ' ' && bullets.length < 3) {
-            bullets.push({ x: player.x + player.w/2 - 1.5, y: player.y });
+        bullets.push({ x: player.x + player.w/2 - 1.5, y: player.y });
+        playSound(440,0.08,'square');
         }
     });
     document.addEventListener('keyup', e => {

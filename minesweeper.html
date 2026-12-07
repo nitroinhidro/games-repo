@@ -45,6 +45,19 @@ const overlayTitle=document.getElementById('overlay-title');
 const overlayMsg=document.getElementById('overlay-msg');
 const startBtn=document.getElementById('start-btn');
 let grid,gameOver,longPressTimer;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 function initGame(){
 grid=[];gameOver=false;
 board.style.gridTemplateColumns='repeat('+COLS+',1fr)';
@@ -91,8 +104,10 @@ if(gameOver||grid[r][c].revealed||grid[r][c].flagged)return;
 grid[r][c].revealed=true;
 const cell=grid[r][c].el;
 cell.classList.add('revealed');
+playSound(330,0.05,'sine');
 if(grid[r][c].mine){
 cell.textContent='💣';cell.classList.add('mine');
+playSound(220,0.3,'sawtooth');
 gameOver=true;
 for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){
 if(grid[rr][cc].mine){grid[rr][cc].el.textContent='💣';grid[rr][cc].el.classList.add('mine');}
@@ -121,6 +136,7 @@ if(!grid[r][c].mine&&!grid[r][c].revealed)unrevealed++;
 }
 if(unrevealed===0){
 gameOver=true;
+playSound(659,0.3,'sine');
 overlayTitle.textContent='🎉 You Win!';
 overlayMsg.textContent='All safe cells revealed!';
 startBtn.textContent='Play Again';

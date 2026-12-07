@@ -173,7 +173,21 @@
         { shape: [[0,1,1],[1,1,0]], color: '#f00000' }
     ];
 
-    let board, currentPiece, nextPiece, score, level, lines, gameLoop, gameOver;
+    let board, currentPiece, nextPiece, score, level, lines, gameLoop, gameOver, highScore;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+highScore=parseInt(localStorage.getItem('tetris_high'))||0;
 
     function createBoard() {
         return Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
@@ -199,9 +213,10 @@
         nextPiece = randomPiece();
         drawNext();
         if (collide(currentPiece.shape, currentPiece.x, currentPiece.y)) {
-            gameOver = true;
-            document.getElementById('finalScore').textContent = score;
-            document.getElementById('gameOver').style.display = 'block';
+        gameOver = true;
+        document.getElementById('finalScore').textContent = score;
+        document.getElementById('gameOver').style.display = 'block';
+        playSound(220,0.3,'sawtooth');
         }
     }
 
@@ -239,13 +254,15 @@
             }
         }
         if (cleared > 0) {
-            const pts = [0, 100, 300, 500, 800];
-            score += pts[cleared] * level;
-            lines += cleared;
-            level = Math.floor(lines / 10) + 1;
-            document.getElementById('score').textContent = score;
-            document.getElementById('level').textContent = level;
-            document.getElementById('lines').textContent = lines;
+        const pts = [0, 100, 300, 500, 800];
+        score += pts[cleared] * level;
+        lines += cleared;
+        level = Math.floor(lines / 10) + 1;
+        document.getElementById('score').textContent = score;
+        document.getElementById('level').textContent = level;
+        document.getElementById('lines').textContent = lines;
+        playSound(523,0.15,'sine');
+        if(score>highScore){highScore=score;localStorage.setItem('tetris_high',highScore);}
         }
     }
 

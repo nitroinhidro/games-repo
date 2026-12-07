@@ -88,7 +88,21 @@
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
 
-    let paddle, ball, bricks, score, lives, level, running, animId;
+    let paddle, ball, bricks, score, lives, level, running, animId, highScore;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+highScore=parseInt(localStorage.getItem('breakout_high'))||0;
 
     function resetGame() {
         score = 0; lives = 3; level = 1; running = true;
@@ -131,23 +145,26 @@
 
         // Paddle collision
         if (ball.y + ball.r > paddle.y && ball.x > paddle.x && ball.x < paddle.x + paddle.w) {
-            ball.dy = -Math.abs(ball.dy);
-            const hit = (ball.x - paddle.x) / paddle.w;
-            ball.dx = 6 * (hit - 0.5);
+        ball.dy = -Math.abs(ball.dy);
+        const hit = (ball.x - paddle.x) / paddle.w;
+        ball.dx = 6 * (hit - 0.5);
+        playSound(330,0.06,'sine');
         }
 
         // Bottom
         if (ball.y + ball.r > H) {
-            lives--;
-            document.getElementById('lives').textContent = lives;
-            if (lives <= 0) {
-                showEnd('Game Over!', '#ff6b6b');
-                return;
-            }
-            ball.x = paddle.x + paddle.w / 2;
-            ball.y = paddle.y - 10;
-            ball.dx = 3 * (Math.random() > 0.5 ? 1 : -1);
-            ball.dy = -3;
+        lives--;
+        document.getElementById('lives').textContent = lives;
+        playSound(220,0.15,'sine');
+        if (lives <= 0) {
+        playSound(165,0.3,'sawtooth');
+        showEnd('Game Over!', '#ff6b6b');
+        return;
+        }
+        ball.x = paddle.x + paddle.w / 2;
+        ball.y = paddle.y - 10;
+        ball.dx = 3 * (Math.random() > 0.5 ? 1 : -1);
+        ball.dy = -3;
         }
 
         // Brick collision
@@ -156,10 +173,12 @@
             if (!b.alive) return;
             alive++;
             if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-                b.alive = false;
-                ball.dy *= -1;
-                score += 10;
-                document.getElementById('score').textContent = score;
+            b.alive = false;
+            ball.dy *= -1;
+            score += 10;
+            document.getElementById('score').textContent = score;
+            playSound(523,0.08,'sine');
+            if(score>highScore){highScore=score;localStorage.setItem('breakout_high',highScore);}
             }
             ctx.fillStyle = b.color;
             ctx.fillRect(b.x, b.y, b.w, b.h);

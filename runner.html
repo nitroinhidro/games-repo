@@ -40,7 +40,21 @@ const overlayMessage=document.getElementById('overlay-message');
 const startBtn=document.getElementById('start-btn');
 const scoreDisplay=document.getElementById('score-display');
 let W,H,groundY;
-let player,obstacles,score,speed,gameLoop,isRunning,obstacleTimer;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+let player,obstacles,score,speed,gameLoop,isRunning,obstacleTimer,highScore;
+highScore=parseInt(localStorage.getItem('runner_high'))||0;
 function setupCanvas(){
 const size=Math.min(window.innerWidth-40,window.innerHeight-200);
 W=Math.floor(size);H=Math.floor(size);
@@ -57,6 +71,7 @@ draw();
 function jump(){
 if(isRunning&&!player.jumping){
 player.v=-10;player.jumping=true;
+playSound(440,0.08,'sine');
 }
 }
 function update(){
@@ -73,6 +88,11 @@ const o=obstacles[i];
 o.x-=speed;
 if(o.x+o.w<player.x){
 obstacles.splice(i,1);score++;updateScoreDisplay();
+playSound(523,0.08,'sine');
+if(score>highScore){
+highScore=score;
+localStorage.setItem('runner_high',highScore);
+}
 if(score%10===0)speed+=0.3;
 continue;
 }
@@ -98,8 +118,9 @@ ctx.fillRect(o.x,o.y,o.w,5);
 }
 function gameOver(){
 isRunning=false;clearInterval(gameLoop);
+playSound(220,0.3,'sawtooth');
 overlayTitle.textContent='Game Over';
-overlayMessage.textContent='Score: '+score+' | Speed: '+(speed-3).toFixed(1);
+overlayMessage.textContent='Score: '+score+' | Best: '+highScore;
 startBtn.textContent='Play Again';
 overlay.classList.remove('hidden');
 }

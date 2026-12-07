@@ -42,7 +42,21 @@ const overlay=document.getElementById('overlay');
 const overlayTitle=document.getElementById('overlay-title');
 const overlayMsg=document.getElementById('overlay-message');
 const startBtn=document.getElementById('start-btn');
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 let grid,score,best,gameOver,gameWon;
+best=parseInt(localStorage.getItem('2048_best'))||0;
 const colors={0:'#2a2a4a',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
 const textColors={0:'#fff',2:'#776e65',4:'#776e65'};
 function initGame(){
@@ -78,7 +92,7 @@ board.appendChild(tile);
 function slide(row){
 let arr=row.filter(v=>v);
 for(let i=0;i<arr.length-1;i++){
-if(arr[i]===arr[i+1]){arr[i]*=2;score+=arr[i];arr.splice(i+1,1);}
+if(arr[i]===arr[i+1]){arr[i]*=2;score+=arr[i];arr.splice(i+1,1);playSound(440+arr[i]/4,0.08,'sine');}
 }
 while(arr.length<4)arr.push(0);
 return arr;
@@ -91,7 +105,7 @@ else if(dir==='up'){for(let c=0;c<4;c++){let col=[grid[0][c],grid[1][c],grid[2][
 else if(dir==='down'){for(let c=0;c<4;c++){let col=[grid[3][c],grid[2][c],grid[1][c],grid[0][c]];col=slide(col);for(let r=0;r<4;r++)grid[3-r][c]=col[r];}}
 if(JSON.stringify(grid)!==old){
 scoreEl.textContent=score;
-if(score>best){best=score;bestEl.textContent=best;}
+if(score>best){best=score;bestEl.textContent=best;localStorage.setItem('2048_best',best);}
 addTile();render();checkEnd();
 }
 }
@@ -103,6 +117,7 @@ if(r<3&&grid[r][c]===grid[r+1][c])return;
 }
 if(!grid.some(row=>row.includes(0))){gameOver=true;}
 if(gameOver||gameWon){
+if(gameWon){playSound(659,0.3,'sine');}else{playSound(220,0.3,'sawtooth');}
 overlayTitle.textContent=gameWon?'🎉 You reached 2048!':'Game Over';
 overlayMsg.textContent='Score: '+score;
 startBtn.textContent='Play Again';

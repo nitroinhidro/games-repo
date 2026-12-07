@@ -43,6 +43,20 @@ const overlayTitle=document.getElementById('overlay-title');
 const overlayMsg=document.getElementById('overlay-msg');
 const startBtn=document.getElementById('start-btn');
 let holes,moleIndex,score,timeLeft,gameLoop,timerLoop,active;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+let highScore=parseInt(localStorage.getItem('whack_high'))||0;
 function initGame(){
 holes=[];score=0;timeLeft=30;active=false;
 scoreEl.textContent='0';timerEl.textContent='30';
@@ -77,6 +91,7 @@ function whack(index){
 if(!active)return;
 if(index===moleIndex){
 score++;scoreEl.textContent=score;
+playSound(523,0.1,'sine');
 holes[index].classList.add('hit');
 holes[index].textContent='💥';
 setTimeout(()=>{
@@ -87,8 +102,13 @@ holes[index].textContent='🕳️';
 }
 function endGame(){
 active=false;clearInterval(gameLoop);clearInterval(timerLoop);
-overlayTitle.textContent='Time\'s Up!';
-overlayMsg.textContent='Score: '+score+' moles whacked!';
+playSound(220,0.3,'sawtooth');
+if(score>highScore){
+highScore=score;
+localStorage.setItem('whack_high',highScore);
+}
+overlayTitle.textContent="Time's Up!";
+overlayMsg.textContent='Score: '+score+' moles whacked! Best: '+highScore;
 startBtn.textContent='Play Again';
 overlay.classList.remove('hidden');
 }

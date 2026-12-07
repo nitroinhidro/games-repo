@@ -35,6 +35,20 @@ h1{font-size:1.8rem;color:#ce93d8;margin-bottom:.5rem}
 </div>
 <script>
 const emojis=['🍎','🍊','🍋','🍇','🍉','🍓','🫐','🍑'];
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
+let bestMoves=parseInt(localStorage.getItem('memory_best'))||0;
 let cards,flippedCards,moves,pairs,canFlip,gameWon;
 const board=document.getElementById('game-board');
 const movesEl=document.getElementById('moves');
@@ -63,6 +77,7 @@ const card=board.children[index];
 if(card.classList.contains('flipped')||card.classList.contains('matched'))return;
 card.classList.add('flipped');
 card.textContent=cards[index];
+playSound(330,0.08,'sine');
 flippedCards.push(index);
 if(flippedCards.length===2){
 moves++;movesEl.textContent=moves;
@@ -71,10 +86,12 @@ const[a,b]=flippedCards;
 if(cards[a]===cards[b]){
 board.children[a].classList.add('matched');
 board.children[b].classList.add('matched');
+playSound(523,0.15,'sine');
 pairs++;pairsEl.textContent=pairs;
 flippedCards=[];canFlip=true;
 if(pairs===8){setTimeout(gameWonFn,500);}
 }else{
+playSound(220,0.1,'sine');
 setTimeout(()=>{
 board.children[a].classList.remove('flipped');
 board.children[b].classList.remove('flipped');
@@ -87,8 +104,13 @@ flippedCards=[];canFlip=true;
 }
 function gameWonFn(){
 gameWon=true;
+playSound(659,0.2,'sine');
+if(moves<bestMoves||bestMoves===0){
+bestMoves=moves;
+localStorage.setItem('memory_best',bestMoves);
+}
 overlayTitle.textContent='You Win!';
-overlayMsg.textContent='Completed in '+moves+' moves!';
+overlayMsg.textContent='Completed in '+moves+' moves! Best: '+bestMoves;
 startBtn.textContent='Play Again';
 overlay.classList.remove('hidden');
 }

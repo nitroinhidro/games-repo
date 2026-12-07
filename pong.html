@@ -47,6 +47,19 @@ let W,H;
 const paddleW=12,paddleH=80,paddleSpeed=6;
 const ballSize=10;
 let p1,p2,ball,score1,score2,gameLoop,isRunning;
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 function setupCanvas(){
 const size=Math.max(300,Math.min(window.innerWidth-40,window.innerHeight-200));
 W=Math.floor(size);H=Math.floor(size);
@@ -68,15 +81,15 @@ p1.y+=p1.v;p2.y+=p2.v;
 p1.y=Math.max(0,Math.min(H-p1.h,p1.y));
 p2.y=Math.max(0,Math.min(H-p2.h,p2.y));
 ball.x+=ball.vx;ball.y+=ball.vy;
-if(ball.y<=0||ball.y>=H){ball.vy*=-1;ball.y=ball.y<=0?0:H;}
+if(ball.y<=0||ball.y>=H){ball.vy*=-1;ball.y=ball.y<=0?0:H;playSound(330,0.05,'sine');}
 if(ball.x<=p1.x+p1.w&&ball.y>=p1.y&&ball.y<=p1.y+p1.h&&ball.vx<0){
-ball.vx=Math.abs(ball.vx)*1.05;ball.vy+=(ball.y-(p1.y+p1.h/2))*.1;
+ball.vx=Math.abs(ball.vx)*1.05;ball.vy+=(ball.y-(p1.y+p1.h/2))*.1;playSound(440,0.08,'sine');
 }
 if(ball.x+ball.s>=p2.x&&ball.y>=p2.y&&ball.y<=p2.y+p2.h&&ball.vx>0){
-ball.vx=-Math.abs(ball.vx)*1.05;ball.vy+=(ball.y-(p2.y+p2.h/2))*.1;
+ball.vx=-Math.abs(ball.vx)*1.05;ball.vy+=(ball.y-(p2.y+p2.h/2))*.1;playSound(440,0.08,'sine');
 }
-if(ball.x<-ball.s){score2++;updateScoreDisplay();resetBall();}
-if(ball.x>W){score1++;updateScoreDisplay();resetBall();}
+if(ball.x<-ball.s){score2++;updateScoreDisplay();resetBall();playSound(523,0.15,'sine');}
+if(ball.x>W){score1++;updateScoreDisplay();resetBall();playSound(523,0.15,'sine');}
 if(score1>=10||score2>=10){gameOver();return;}
 draw();
 }

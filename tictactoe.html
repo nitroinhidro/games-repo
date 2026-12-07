@@ -37,6 +37,19 @@ const overlay=document.getElementById('overlay');
 const overlayTitle=document.getElementById('overlay-title');
 const overlayMsg=document.getElementById('overlay-msg');
 const startBtn=document.getElementById('start-btn');
+let audioCtx=null;
+function playSound(freq,duration,type='square'){
+try{
+if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtx.createOscillator();
+const gain=audioCtx.createGain();
+osc.type=type;osc.frequency.value=freq;
+gain.gain.setValueAtTime(0.15,audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration);
+osc.connect(gain);gain.connect(audioCtx.destination);
+osc.start();osc.stop(audioCtx.currentTime+duration);
+}catch(e){}
+}
 let cells,currentPlayer,gameActive;
 const winPatterns=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function initGame(){
@@ -57,9 +70,16 @@ cells[index]=currentPlayer;
 const cellEl=board.children[index];
 cellEl.textContent=currentPlayer==='X'?'❌':'⭕';
 cellEl.classList.add(currentPlayer.toLowerCase());
+playSound(currentPlayer==='X'?440:330,0.1,'sine');
 const winner=checkWinner();
 if(winner){
 gameActive=false;
+if(winner==='Draw'){
+playSound(330,0.2,'sine');
+}else{
+playSound(523,0.2,'sine');
+setTimeout(()=>playSound(659,0.2,'sine'),150);
+}
 overlayTitle.textContent=(winner==='Draw'?'Draw!':'Player '+winner+' Wins!');
 overlayMsg.textContent='Well played!';
 startBtn.textContent='Play Again';
