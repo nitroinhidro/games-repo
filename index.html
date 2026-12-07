@@ -2,185 +2,289 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A curated collection of 10 browser-based games. No downloads, no installs, no ads.">
     <title>Game Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #08090a;
+            --surface: rgba(255, 255, 255, 0.03);
+            --surface-hover: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text-primary: #f7f8f8;
+            --text-secondary: #8a8f98;
+            --text-tertiary: #62666d;
+            --accent: #7170ff;
+            --accent-dim: rgba(113, 112, 255, 0.12);
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
-            background: #0f0f23;
-            color: #eee;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            font-feature-settings: 'cv01', 'ss03';
+            -webkit-font-feature-settings: 'cv01', 'ss03';
+            -webkit-font-smoothing: antialiased;
             min-height: 100vh;
-            overflow-x: hidden;
         }
-        .header {
-            text-align: center;
-            padding: 2rem 1rem 1rem;
-            background: linear-gradient(135deg, #1a1a3e, #2d1b69);
-        }
-        .header h1 {
-            font-size: 2.5rem;
-            background: linear-gradient(90deg, #00ff88, #00b4d8, #ff6b6b, #ffd166);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .header p {
-            color: #888;
-            margin-top: 0.5rem;
-            font-size: 0.95rem;
-        }
-        .category {
-            padding: 1rem;
-            max-width: 600px;
+
+        .container {
+            max-width: 960px;
             margin: 0 auto;
+            padding: 0 24px;
         }
-        .category h2 {
-            font-size: 1.1rem;
-            color: #666;
+
+        /* Hero */
+        .hero {
+            padding: 120px 0 64px;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 400px;
+            background: radial-gradient(ellipse, rgba(113, 112, 255, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .hero p {
+            font-size: 16px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .hero p strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Section */
+        .section {
+            padding: 40px 0;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 0.8rem;
-            padding-left: 0.5rem;
+            color: var(--text-tertiary);
         }
-        .games-grid {
+
+        .section-line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* Game Grid */
+        .game-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 0.8rem;
+            gap: 12px;
         }
+
         .game-card {
-            background: #1a1a2e;
-            border: 1px solid #2a2a4a;
-            border-radius: 12px;
-            padding: 1.2rem;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
+            display: block;
             text-decoration: none;
             color: inherit;
-            display: block;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            transition: border-color 0.2s, background 0.2s, transform 0.15s;
         }
+
         .game-card:hover {
-            transform: translateY(-2px);
-            border-color: #00ff88;
-            box-shadow: 0 4px 20px rgba(0, 255, 136, 0.15);
+            border-color: var(--border-hover);
+            background: var(--surface-hover);
+            transform: translateY(-1px);
         }
+
         .game-card:active {
-            transform: scale(0.97);
+            transform: translateY(0);
         }
-        .game-icon {
-            font-size: 2.5rem;
-            margin-bottom: 0.5rem;
+
+        .game-card:focus-visible {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-dim);
         }
-        .game-name {
-            font-size: 1rem;
+
+        .game-title {
+            font-size: 16px;
             font-weight: 600;
-            margin-bottom: 0.3rem;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+            margin-bottom: 6px;
         }
+
         .game-desc {
-            font-size: 0.75rem;
-            color: #666;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
         }
+
         .game-tag {
             display: inline-block;
-            font-size: 0.65rem;
-            padding: 0.15rem 0.5rem;
-            border-radius: 10px;
-            margin-top: 0.5rem;
+            margin-top: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: var(--accent-dim);
+            color: var(--accent);
         }
-        .tag-single { background: #1e3a5f; color: #4fc3f7; }
-        .tag-multi { background: #3a1e5f; color: #ce93d8; }
-        .tag-both { background: #1e5f3a; color: #81c784; }
+
+        /* Footer */
         .footer {
-            text-align: center;
-            padding: 2rem 1rem;
-            color: #444;
-            font-size: 0.8rem;
+            padding: 64px 0 48px;
+            border-top: 1px solid var(--border);
+            margin-top: 40px;
+        }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer p {
+            font-size: 13px;
+            color: var(--text-tertiary);
+        }
+
+        .footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.15s;
+        }
+
+        .footer a:hover {
+            color: var(--text-primary);
+        }
+
+        /* Mobile */
+        @media (max-width: 640px) {
+            .hero { padding: 80px 0 48px; }
+            .hero h1 { font-size: 36px; }
+            .game-grid { grid-template-columns: 1fr; }
+            .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>🎮 Game Hub</h1>
-        <p>10 games • Play on your phone</p>
-    </div>
-
-    <div class="category">
-        <h2>🎯 Single Player</h2>
-        <div class="games-grid">
-            <a href="snake.html" class="game-card">
-                <div class="game-icon">🐍</div>
-                <div class="game-name">Snake</div>
-                <div class="game-desc">Eat food, grow longer, don't hit yourself!</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="flappy.html" class="game-card">
-                <div class="game-icon">🐦</div>
-                <div class="game-name">Flappy Bird</div>
-                <div class="game-desc">Tap to fly through the pipes</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="memory.html" class="game-card">
-                <div class="game-icon">🧠</div>
-                <div class="game-name">Memory Match</div>
-                <div class="game-desc">Find all matching pairs</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="whack.html" class="game-card">
-                <div class="game-icon">🎯</div>
-                <div class="game-name">Whack-a-Mole</div>
-                <div class="game-desc">Tap moles before they hide!</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="runner.html" class="game-card">
-                <div class="game-icon">🏃</div>
-                <div class="game-name">Endless Runner</div>
-                <div class="game-desc">Jump over obstacles, survive as long as you can</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="minesweeper.html" class="game-card">
-                <div class="game-icon">💣</div>
-                <div class="game-name">Minesweeper</div>
-                <div class="game-desc">Find safe cells, avoid the mines</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
-            <a href="2048.html" class="game-card">
-                <div class="game-icon">🧩</div>
-                <div class="game-name">2048</div>
-                <div class="game-desc">Swipe to merge tiles, reach 2048!</div>
-                <span class="game-tag tag-single">Single Player</span>
-            </a>
+    <div class="container">
+        <div class="hero">
+            <h1>Game Hub</h1>
+            <p><strong>10 games</strong> — play instantly in your browser.<br>
+            No downloads, no installs, no ads.</p>
         </div>
-    </div>
 
-    <div class="category">
-        <h2>👥 Multiplayer</h2>
-        <div class="games-grid">
-            <a href="pong.html" class="game-card">
-                <div class="game-icon">🏓</div>
-                <div class="game-name">Pong</div>
-                <div class="game-desc">2 players, tap left/right to control paddles</div>
-                <span class="game-tag tag-multi">Local 2 Players</span>
-            </a>
-            <a href="tictactoe.html" class="game-card">
-                <div class="game-icon">🎮</div>
-                <div class="game-name">Tic-Tac-Toe</div>
-                <div class="game-desc">Classic X and O, take turns</div>
-                <span class="game-tag tag-multi">Local 2 Players</span>
-            </a>
-            <a href="drawguess.html" class="game-card">
-                <div class="game-icon">🎨</div>
-                <div class="game-name">Draw & Guess</div>
-                <div class="game-desc">Draw something, friend guesses! Connect via code</div>
-                <span class="game-tag tag-multi">Online 2 Players</span>
-            </a>
+        <div class="section">
+            <div class="section-header">
+                <span class="section-label">Single Player</span>
+                <div class="section-line"></div>
+            </div>
+            <div class="game-grid">
+                <a href="snake.html" class="game-card">
+                    <div class="game-title">Snake</div>
+                    <div class="game-desc">Eat food, grow longer, don't hit yourself!</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="flappy.html" class="game-card">
+                    <div class="game-title">Flappy Bird</div>
+                    <div class="game-desc">Tap to fly through the pipes</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="memory.html" class="game-card">
+                    <div class="game-title">Memory Match</div>
+                    <div class="game-desc">Find all matching pairs</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="whack.html" class="game-card">
+                    <div class="game-title">Whack-a-Mole</div>
+                    <div class="game-desc">Tap moles before they hide!</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="runner.html" class="game-card">
+                    <div class="game-title">Endless Runner</div>
+                    <div class="game-desc">Jump over obstacles, survive as long as you can</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="minesweeper.html" class="game-card">
+                    <div class="game-title">Minesweeper</div>
+                    <div class="game-desc">Find safe cells, avoid the mines</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+                <a href="2048.html" class="game-card">
+                    <div class="game-title">2048</div>
+                    <div class="game-desc">Swipe to merge tiles, reach 2048!</div>
+                    <span class="game-tag">Single Player</span>
+                </a>
+            </div>
         </div>
-    </div>
 
-    <div class="footer">
-        <a href="about.html" style="color:#666;text-decoration:none;font-size:0.85rem;">About</a>
-        &nbsp;•&nbsp;
-        All games run in your browser. No downloads needed.
+        <div class="section">
+            <div class="section-header">
+                <span class="section-label">Multiplayer</span>
+                <div class="section-line"></div>
+            </div>
+            <div class="game-grid">
+                <a href="pong.html" class="game-card">
+                    <div class="game-title">Pong</div>
+                    <div class="game-desc">2 players, tap left/right to control paddles</div>
+                    <span class="game-tag">Local 2 Players</span>
+                </a>
+                <a href="tictactoe.html" class="game-card">
+                    <div class="game-title">Tic-Tac-Toe</div>
+                    <div class="game-desc">Classic X and O, take turns</div>
+                    <span class="game-tag">Local 2 Players</span>
+                </a>
+                <a href="drawguess.html" class="game-card">
+                    <div class="game-title">Draw &amp; Guess</div>
+                    <div class="game-desc">Draw something, friend guesses! Connect via code</div>
+                    <span class="game-tag">Online 2 Players</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-inner">
+                <p>All games run in your browser. No downloads needed.</p>
+                <a href="about.html">About</a>
+            </div>
+        </div>
     </div>
 </body>
 </html>
