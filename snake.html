@@ -30,7 +30,7 @@ canvas{display:block;background:#111}
 </div>
 <div id="game-container">
 <canvas id="game-canvas"></canvas>
-<div id="overlay">
+<div id="overlay" class="hidden">
 <h2 id="overlay-title">Snake</h2>
 <p id="overlay-message">Eat food to grow! Don't hit walls or yourself.</p>
 <button id="start-btn">Start Game</button>
@@ -56,7 +56,7 @@ const highEl=document.getElementById('high');
 let W,H,gridSize,cols,rows;
 let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten;
 function setupCanvas(){
-const size=Math.min(window.innerWidth-50,window.innerHeight-320);
+const size=Math.max(300,Math.min(window.innerWidth-50,window.innerHeight-320));
 const gs=Math.max(15,Math.floor(size/20));
 W=Math.floor(size);H=Math.floor(size);
 gridSize=gs;cols=Math.floor(W/gridSize);rows=Math.floor(H/gridSize);
@@ -162,7 +162,7 @@ else if(dy<-20)setDirection(0,-1);
 }
 },{passive:false});
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
-setupCanvas();initGame();
+setupCanvas();initGame();isRunning=true;gameLoop=setInterval(update,120);
 </script>
 </body>
 </html>

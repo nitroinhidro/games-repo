@@ -25,7 +25,7 @@ canvas{display:block;background:#87CEEB}
 <div id="score-display">Score: 0</div>
 <div id="game-container">
 <canvas id="game-canvas"></canvas>
-<div id="overlay">
+<div id="overlay" class="hidden">
 <h2 id="overlay-title">Flappy Bird</h2>
 <p id="overlay-message">Tap to flap through the pipes!</p>
 <button id="start-btn">Start Game</button>
@@ -45,9 +45,9 @@ const flapForce=-7;
 const pipeWidth=60;
 const pipeGap=160;
 const pipeSpeed=2.5;
-let bird,pipes,score,gameLoop,isRunning,pipeTimer;
+let bird,pipes,score,gameLoop,isRunning,isGameOver,pipeTimer;
 function setupCanvas(){
-const size=Math.min(window.innerWidth-40,window.innerHeight-200);
+const size=Math.max(300,Math.min(window.innerWidth-40,window.innerHeight-200));
 W=Math.floor(size);H=Math.floor(size);
 canvas.width=W;canvas.height=H;
 }
@@ -111,7 +111,7 @@ ctx.lineTo(bird.x+bird.r,bird.y+6);
 ctx.fill();
 }
 function gameOver(){
-isRunning=false;clearInterval(gameLoop);
+isRunning=false;isGameOver=true;clearInterval(gameLoop);
 overlayTitle.textContent='Game Over';
 overlayMessage.textContent='Score: '+score;
 startBtn.textContent='Play Again';
@@ -129,7 +129,7 @@ document.addEventListener('keydown',(e)=>{
 if(e.code==='Space'){e.preventDefault();flap();}
 });
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
-setupCanvas();initGame();
+setupCanvas();initGame();isRunning=true;isGameOver=false;gameLoop=setInterval(update,1000/60);
 </script>
 </body>
 </html>

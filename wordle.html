@@ -115,7 +115,7 @@ let currentKey="";
 // Stats
 function getStats(){try{return JSON.parse(localStorage.getItem("wordle-stats"))||{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}catch(e){return{played:0,wins:0,streak:0,maxStreak:0,distro:[0,0,0,0,0,0]}}}
 function saveStats(s){localStorage.setItem("wordle-stats",JSON.stringify(s))}
-function updateStats(won,guesses){const s=getStats();s.played++;if(won){s.wins++;s.streak++;s.maxStreak=Math.max(s.maxStreak,s.streak);s.distro[guesses-1]++}else{s.streak=0}s.save=s;saveStats(s)}
+function updateStats(won,guesses){const s=getStats();s.played++;if(won){s.wins++;s.streak++;s.maxStreak=Math.max(s.maxStreak,s.streak);s.distro[guesses-1]++}else{s.streak=0}saveStats(s)}
 
 // Init
 function init(){
@@ -173,14 +173,14 @@ function applyColors(row,guess){
 const result=[];const target=targetWord.split("");const guessArr=guess.split("");
 const used=new Array(WORD_LENGTH).fill(false);
 // First pass: greens
-for(let i=0;i<WORD_LENGTH;i++){if(guessArr[i]===target[i]){result[i]="correct";used[i]=true}}
+for(let i=0;i<WORD_LENGTH;i++){if(guessArr[i].toLowerCase()===target[i]){result[i]="correct";used[i]=true}}
 // Second pass: yellows
-for(let i=0;i<WORD_LENGTH;i++){if(result[i])continue;const idx=target.indexOf(guessArr[i]);if(idx!==-1&&!used[idx]){result[i]="present";used[idx]=true}
+for(let i=0;i<WORD_LENGTH;i++){if(result[i])continue;const idx=target.indexOf(guessArr[i].toLowerCase());if(idx!==-1&&!used[idx]){result[i]="present";used[idx]=true}
 else result[i]="absent"}
 for(let i=0;i<WORD_LENGTH;i++){const tile=document.getElementById(`tile-${row}-${i}`);tile.classList.add(result[i]);tile.style.animation="flip .5s ease "+(i*0.25)+"s"}
 const keyMap={correct:"correct",present:"present",absent:"absent"};
 const keyColors={};
-for(let i=0;i<WORD_LENGTH;i++){const l=guessArr[i].toLowerCase();const c=result[i];if(!keyColors[l]||keyColors[l]==="absent"){keyColors[l]="correct"}else if(!keyColors[l]||keyColors[l]!=="correct"){keyColors[l]=c}}
+for(let i=0;i<WORD_LENGTH;i++){const l=guessArr[i].toLowerCase();const c=result[i];if(keyColors[l]==="correct"){}else if(keyColors[l]==="present"&&c!=="correct"){}else{keyColors[l]=c}}
 for(const[l,c]of Object.entries(keyColors)){const key=document.getElementById("key-"+l);if(key)key.classList.add(c)}
 }
 
@@ -190,7 +190,7 @@ if(!VALID_GUESSES.has(currentGuess.toLowerCase())){showMessage("Not in word list
 const guess=currentGuess;
 for(let i=0;i<WORD_LENGTH;i++){const tile=document.getElementById(`tile-${currentRow}-${i}`);tile.textContent=guess[i];tile.classList.add("filled")}
 applyColors(currentRow,guess);
-const won=guess===targetWord;
+const won=guess.toLowerCase()===targetWord;
 const isLast=currentRow===MAX_GUESSES-1;
 if(won||isLast){
 setTimeout(()=>endGame(won),WORD_LENGTH*250+600);
@@ -241,8 +241,21 @@ document.getElementById("statsModal").classList.add("show")
 });
 
 document.getElementById("shareBtn").addEventListener("click",()=>{
-const text=`Wordle\n${Array.from({length:6},(_,i)=>{if(i<currentRow){const g=document.querySelector(`#tile-${i} .tile`);return""}return"⬜"}).join("\n")}\n${targetWord.toUpperCase()}
-`;
+const rows=Array.from({length:6},(_,r)=>{
+if(r<currentRow){
+let rowStr="";
+for(let c=0;c<5;c++){
+const tile=document.getElementById("tile-"+r+"-"+c);
+if(tile){
+const cls=tile.classList.contains("correct")?"🟩":tile.classList.contains("present")?"🟨":"⬜";
+rowStr+=cls;
+}else{rowStr+="⬜"}
+}
+return rowStr;
+}
+return"⬜⬜⬜⬜⬜";
+});
+const text="Wordle\n"+rows.join("\n")+"\n"+targetWord.toUpperCase()+"\n";
 navigator.clipboard.writeText(text).then(()=>showMessage("Copied!")).catch(()=>showMessage("Copy failed"));
 });
 
