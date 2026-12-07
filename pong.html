@@ -28,7 +28,7 @@ canvas{display:block;background:#16213e}
 </div>
 <div id="game-container">
 <canvas id="game-canvas"></canvas>
-<div id="overlay" class="hidden">
+<div id="overlay">
 <h2 id="overlay-title">Pong</h2>
 <p id="overlay-message">P1: Tap left side | P2: Tap right side</p>
 <button id="start-btn">Start Game</button>
@@ -66,8 +66,8 @@ W=Math.floor(size);H=Math.floor(size);
 canvas.width=W;canvas.height=H;
 }
 function initGame(){
-p1={x:20,y:H/2-paddleH/2,w:paddleW,h:paddleH};
-p2={x:W-20-paddleW,y:H/2-paddleH/2,w:paddleW,h:paddleH};
+p1={x:20,y:H/2-paddleH/2,w:paddleW,h:paddleH,v:0};
+p2={x:W-20-paddleW,y:H/2-paddleH/2,w:paddleW,h:paddleH,v:0};
 resetBall();
 score1=0;score2=0;
 updateScoreDisplay();
@@ -135,7 +135,6 @@ for(const t of e.touches){handleTap(t.clientX);}
 canvas.addEventListener('mouseup',()=>{p1.v=0;p2.v=0;});
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
 setupCanvas();initGame();
-setupCanvas();initGame();isRunning=true;gameLoop=setInterval(update,1000/60);
 </script>
 </body>
 </html>

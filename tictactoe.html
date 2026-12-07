@@ -12,8 +12,8 @@ h1{font-size:1.8rem;color:#ffd166;margin-bottom:.5rem}
 #game-board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px;background:#16213e;border-radius:12px;border:2px solid #ffd166}
 .cell{width:90px;height:90px;background:#2a2a4a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:3rem;cursor:pointer;transition:all .2s;user-select:none;-webkit-user-select:none}
 .cell:hover{background:#3a3a5a}
-.cell.x{color:#4fc3f7}
-.cell.o{color:#ff6b6b}
+.cell.x{color:#4fc3f7;font-weight:bold}
+.cell.o{color:#ff6b6b;font-weight:bold}
 #overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
 #overlay.hidden{display:none}
 #overlay h2{font-size:2rem;margin-bottom:1rem;color:#ffd166}
@@ -68,7 +68,7 @@ function makeMove(index){
 if(!gameActive||cells[index])return;
 cells[index]=currentPlayer;
 const cellEl=board.children[index];
-cellEl.textContent=currentPlayer==='X'?'❌':'⭕';
+cellEl.textContent=currentPlayer;
 cellEl.classList.add(currentPlayer.toLowerCase());
 playSound(currentPlayer==='X'?440:330,0.1,'sine');
 const winner=checkWinner();
