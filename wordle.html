@@ -110,7 +110,7 @@
     </div>
 
     <script>
-    const WORDS = ['about','acres','alert','alive','apple','arena','arise','award','baker','basic','beach','begin','bird','block','board','brain','brand','bread','break','brick','bring','brush','build','burn','bus','cabin','cable','carry','catch','chain','chair','chart','chase','cheap','check','chest','chief','child','china','chunk','civil','claim','class','clean','clear','click','clock','close','cloud','coach','coast','color','count','court','cover','craft','crash','cream','crime','cross','crowd','crown','curve','cycle','dance','death','depth','doubt','draft','drama','dream','dress','drift','drink','drive','earth','enemy','enter','error','event','exact','extra','field','fight','file','final','flash','fleet','floor','fluid','focus','force','frame','frank','fresh','front','fruit','glass','grant','grass','guide','heart','heavy','honor','house','human','index','input','issue','japan','joseph','knife','label','labor','large','laser','later','laugh','layer','learn','leave','legal','level','light','limit','lock','long','look','lord','lower','loyal','magic','major','map','match','maybe','mercy','might','model','money','month','moral','motor','mount','mouse','mouth','movie','music','night','noble','noise','north','novel','nurse','occur','ocean','offer','order','other','ought','paint','panel','paper','party','peace','peter','phase','phone','photo','piece','pilot','pitch','place','plain','plane','plant','plate','play','point','pound','power','press','price','pride','prime','print','prior','prize','probe','prone','proof','proud','prove','pulse','pupil','queen','query','quest','queue','quick','quiet','quite','radio','range','ratio','reach','ready','realm','rebel','refer','reign','relax','reply','rider','rifle','right','rigid','risky','rival','river','robot','roman','round','route','royal','rugby','ruler','rural','sadly','saint','salad','sauce','scale','scene','scope','score','sense','serve','setup','seven','shade','shaft','shake','shall','shame','shape','share','sharp','sheet','shelf','shell','shift','shine','shirt','shock','shoot','shore','short','shout','sight','sigma','since','sixth','sixty','sized','skill','slave','sleep','slice','slide','slope','smart','smell','smile','smoke','solar','soldier','solid','solve','sorry','sound','south','space','spare','spark','speak','speed','spend','spent','spice','spine','spite','split','spoke','sport','squad','stack','staff','stage','stain','stake','stale','stall','stamp','stand','stare','stark','start','state','stays','steam','steel','steep','steer','stern','stick','stiff','still','stock','stone','stood','store','storm','story','stove','strip','stuck','study','stuff','style','sugar','suite','super','surge','swamp','swear','sweat','sweep','sweet','swept','swift','swing','sword','swore','sworn','syrup','table','taste','teach','teeth','tempo','tense','terms','theft','theme','thick','thing','think','third','thorn','those','three','threw','throw','thumb','tight','timer','tired','title','today','token','total','touch','tough','tower','track','trade','trail','train','trait','trash','treat','trend','trial','tribe','trick','troop','truck','truly','trunk','trust','truth','tumor','twice','twist','ultra','uncle','under','union','unity','until','upper','upset','urban','usage','usual','valid','value','valve','vault','venue','verse','video','vigor','vinyl','viral','virus','visit','vista','vital','vivid','vocal','voice','voter','wagon','waste','watch','water','weary','weave','wedge','weigh','weight','white','whole','width','witch','woman','world','worry','worse','worst','worth','would','wound','wrath','write','wrong','wrote','yacht','yearn','yield','young','youth'];
+    const WORDS = 'acres','alert','alive','apple','arena','arise','award','baker','basic','beach','begin','block','board','brain','brand','bread','break','brick','bring','brush','build','cabin','cable','carry','catch','chain','chair','chart','chase','cheap','check','chest','chief','child','china','chunk','civil','claim','class','clean','clear','click','clock','close','cloud','coach','coast','color','count','court','cover','craft','crash','cream','crime','cross','crowd','crown','curve','cycle','dance','death','depth','doubt','draft','drama','dream','dress','drift','drink','drive','earth','enemy','enter','error','event','exact','extra','field','fight','final','flash','fleet','floor','fluid','focus','force','frame','frank','fresh','front','fruit','glass','grant','grass','guide','heart','heavy','honor','house','human','index','input','issue','japan','knife','label','labor','large','laser','later','laugh','layer','learn','leave','legal','level','light','limit','lower','loyal','magic','major','match','maybe','mercy','might','model','money','month','moral','motor','mount','mouse','mouth','movie','music','night','noble','noise','north','novel','nurse','occur','ocean','offer','order','other','ought','paint','panel','paper','party','peace','peter','phase','phone','photo','piece','pilot','pitch','place','plain','plane','plant','plate','point','pound','power','press','price','pride','prime','print','prior','prize','probe','prone','proof','proud','prove','pulse','pupil','queen','query','quest','queue','quick','quiet','quite','radio','range','ratio','reach','ready','realm','rebel','refer','reign','relax','reply','rider','rifle','right','rigid','risky','rival','river','robot','roman','round','route','royal','rugby','ruler','rural','sadly','saint','salad','sauce','scale','scene','scope','score','sense','serve','setup','seven','shade','shaft','shake','shall','shame','shape','share','sharp','sheet','shelf','shell','shift','shine','shirt','shock','shoot','shore','short','shout','sight','sigma','since','sixth','sixty','sized','skill','slave','sleep','slice','slide','slope','smart','smell','smile','smoke','solar','solid','solve','sorry','sound','south','space','spare','spark','speak','speed','spend','spent','spice','spine','spite','split','spoke','sport','squad','stack','staff','stage','stain','stake','stale','stall','stamp','stand','stare','stark','start','state','stays','steam','steel','steep','steer','stern','stick','stiff','still','stock','stone','stood','store','storm','story','stove','strip','stuck','study','stuff','style','sugar','suite','super','surge','swamp','swear','sweat','sweep','sweet','swept','swift','swing','sword','swore','sworn','syrup','table','taste','teach','teeth','tempo','tense','terms','theft','theme','thick','thing','think','third','thorn','those','three','threw','throw','thumb','tight','timer','tired','title','today','token','total','touch','tough','tower','track','trade','trail','train','trait','trash','treat','trend','trial','tribe','trick','troop','truck','truly','trunk','trust','truth','tumor','twice','twist','ultra','uncle','under','union','unity','until','upper','upset','urban','usage','usual','valid','value','valve','vault','venue','verse','video','vigor','vinyl','viral','virus','visit','vista','vital','vivid','vocal','voice','voter','wagon','waste','watch','water','weary','weave','wedge','weigh','white','whole','width','witch','woman','world','worry','worse','worst','worth','would','wound','wrath','write','wrong','wrote','yacht','yearn','yield','young';
 
     const WORD = WORDS[Math.floor(Math.random() * WORDS.length)];
     const ROWS = 6, COLS = 5;
@@ -225,7 +225,7 @@
         const guessArr = guess.split('');
         const used = Array(COLS).fill(false);
 
-        // First pass: correct
+        // First pass: correct (green)
         for (let i = 0; i < COLS; i++) {
             if (guessArr[i] === wordArr[i]) {
                 result[i] = 'correct';
@@ -233,13 +233,20 @@
             }
         }
 
-        // Second pass: present
+        // Count remaining available letters in target word
+        const remaining = {};
+        for (let i = 0; i < COLS; i++) {
+            if (!used[i]) {
+                remaining[wordArr[i]] = (remaining[wordArr[i]] || 0) + 1;
+            }
+        }
+
+        // Second pass: present (yellow) — only if letter is still available
         for (let i = 0; i < COLS; i++) {
             if (used[i]) continue;
-            const idx = wordArr.indexOf(guessArr[i]);
-            if (idx >= 0 && !used[idx]) {
+            if (remaining[guessArr[i]] > 0) {
                 result[i] = 'present';
-                used[idx] = true;
+                remaining[guessArr[i]]--;
             }
         }
 
@@ -253,10 +260,9 @@
                 tile.classList.add(result[c]);
                 const key = document.getElementById(`key-${board[row][c]}`);
                 if (key) {
-                    const current = key.className;
-                    if (result[c] === 'correct') key.className = 'key correct';
-                    else if (result[c] === 'present' && !key.classList.contains('correct')) key.className = 'key present';
-                    else if (result[c] === 'absent' && !key.classList.contains('correct') && !key.classList.contains('present')) key.className = 'key absent';
+                    if (result[c] === 'correct') key.classList.add('correct');
+                    else if (result[c] === 'present' && !key.classList.contains('correct')) key.classList.add('present');
+                    else if (result[c] === 'absent' && !key.classList.contains('correct') && !key.classList.contains('present')) key.classList.add('absent');
                 }
             }, c * 300);
         }
