@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Game Tester</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #0f0f23;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    padding: 1rem;
+}
+h1 {
+    text-align: center;
+    color: #ffd166;
+    margin-bottom: 1rem;
+}
+#test-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+#game-frame {
+    width: 100%;
+    max-width: 800px;
+    height: 500px;
+    border: 2px solid #ffd166;
+    border-radius: 8px;
+    background: #1a1a2e;
+}
+#controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+#controls button {
+    padding: 0.5rem 1rem;
+    background: #ffd166;
+    color: #1a1a2e;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+#results {
+    width: 100%;
+    max-width: 800px;
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 8px;
+    padding: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.result-item {
+    padding: 0.5rem;
+    border-bottom: 1px solid #2a2a4a;
+}
+.result-item:last-child { border-bottom: none; }
+.game-name { font-weight: bold; color: #ffd166; }
+.status-pass { color: #4CAF50; }
+.status-fail { color: #ff6b6b; }
+.status-running { color: #4fc3f7; }
+</style>
+</head>
+<body>
+<h1>🤖 AI Game Tester</h1>
+<div id="test-area">
+    <iframe id="game-frame" src="about:blank"></iframe>
+    <div id="controls">
+        <button id="test-all-btn">Test All Games</button>
+        <button id="test-current-btn">Test Current Game</button>
+        <button id="next-game-btn">Next Game</button>
+        <button id="prev-game-btn">Previous Game</button>
+    </div>
+    <div id="results">
+        <h3>Test Results</h3>
+        <div id="results-list"></div>
+    </div>
+</div>
+
+<script>
+// List of all games
+const games = [
+    { id: 'snake', name: 'Snake', file: 'snake.html' },
+    { id: 'flappy', name: 'Flappy Bird', file: 'flappy.html' },
+    { id: 'memory', name: 'Memory Match', file: 'memory.html' },
+    { id: 'whack', name: 'Whack-a-Mole', file: 'whack.html' },
+    { id: 'runner', name: 'Endless Runner', file: 'runner.html' },
+    { id: 'minesweeper', name: 'Minesweeper', file: 'minesweeper.html' },
+    { id: '2048', name: '2048', file: '2048.html' },
+    { id: 'tetris', name: 'Tetris', file: 'tetris.html' },
+    { id: 'breakout', name: 'Breakout', file: 'breakout.html' },
+    { id: 'space-invaders', name: 'Space Invaders', file: 'space-invaders.html' },
+    { id: 'wordle', name: 'Wordle', file: 'wordle.html' },
+    { id: 'hillclimb', name: 'Hill Climb Racing', file: 'hillclimb.html' },
+    { id: 'pong', name: 'Pong', file: 'pong.html' },
+    { id: 'tictactoe', name: 'Tic-Tac-Toe', file: 'tictactoe.html' },
+    { id: 'drawguess', name: 'Draw & Guess', file: 'drawguess.html' },
+    { id: 'battleship', name: 'Battleship', file: 'battleship.html' }
+];
+
+let currentGameIndex = 0;
+let testResults = [];
+let testing = false;
+
+const gameFrame = document.getElementById('game-frame');
+const resultsList = document.getElementById('results-list');
+
+// Load a game
+function loadGame(index) {
+    currentGameIndex = index;
+    const game = games[index];
+    gameFrame.src = game.file;
+    return game;
+}
+
+// Add test result
+function addResult(game, status, message) {
+    testResults.push({ game, status, message });
+    
+    const item = document.createElement('div');
+    item.className = 'result-item';
+    item.innerHTML = `
+        <span class="game-name">${game.name}</span>
+        <span class="status-${status}"> [${status.toUpperCase()}]</span>
+        <br><small>${message}</small>
+    `;
+    resultsList.appendChild(item);
+}
+
+// Test a single game (basic load test)
+function testGame(game) {
+    return new Promise((resolve) => {
+        addResult(game, 'running', 'Testing...');
+        
+        let loaded = false;
+        let timedOut = false;
+        
+        const timeout = setTimeout(() => {
+            timedOut = true;
+            if (!loaded) {
+                addResult(game, 'fail', 'Game failed to load within 10 seconds');
+                resolve(false);
+            }
+        }, 10000);
+        
+        // Try to detect if game loaded by checking for canvas or interactive elements
+        const checkLoad = setInterval(() => {
+            try {
+                const doc = gameFrame.contentDocument;
+                if (doc) {
+                    const hasCanvas = doc.querySelector('canvas') !== null;
+                    const hasButtons = doc.querySelectorAll('button').length > 0;
+                    
+                    if (hasCanvas || hasButtons) {
+                        loaded = true;
+                        clearInterval(checkLoad);
+                        clearTimeout(timeout);
+                        
+                        if (!timedOut) {
+                            addResult(game, 'pass', 'Game loaded successfully');
+                            resolve(true);
+                        }
+                    }
+                }
+            } catch (e) {
+                // Cross-origin or other error
+            }
+        }, 500);
+    });
+}
+
+// Test all games
+async function testAllGames() {
+    testing = true;
+    resultsList.innerHTML = '';
+    testResults = [];
+    
+    for (let i = 0; i < games.length; i++) {
+        const game = loadGame(i);
+        await testGame(game);
+    }
+    
+    testing = false;
+    
+    // Summary
+    const passed = testResults.filter(r => r.status === 'pass').length;
+    const failed = testResults.filter(r => r.status === 'fail').length;
+    
+    const summary = document.createElement('div');
+    summary.className = 'result-item';
+    summary.innerHTML = `
+        <strong>Summary:</strong> ${passed} passed, ${failed} failed out of ${games.length} games
+    `;
+    resultsList.appendChild(summary);
+}
+
+// Button handlers
+document.getElementById('test-all-btn').addEventListener('click', () => {
+    if (!testing) {
+        testAllGames();
+    }
+});
+
+document.getElementById('test-current-btn').addEventListener('click', () => {
+    const game = games[currentGameIndex];
+    testGame(game);
+});
+
+document.getElementById('next-game-btn').addEventListener('click', () => {
+    currentGameIndex = (currentGameIndex + 1) % games.length;
+    loadGame(currentGameIndex);
+});
+
+document.getElementById('prev-game-btn').addEventListener('click', () => {
+    currentGameIndex = (currentGameIndex - 1 + games.length) % games.length;
+    loadGame(currentGameIndex);
+});
+
+// Load first game
+loadGame(0);
+</script>
+</body>
+</html>
