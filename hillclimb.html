@@ -147,8 +147,8 @@ canvas {
 
 <script>
 // Game constants
-const CANVAS_W = 800;
-const CANVAS_H = 450;
+let CANVAS_W = 800;
+let CANVAS_H = 450;
 const GRAVITY = 0.3;
 const TERRAIN_SEGMENT = 10;
 
@@ -249,12 +249,49 @@ function getTerrainHeight(x) {
     return y;
 }
 
+// Resize canvas to fit viewport
+function resizeCanvas() {
+    const container = document.getElementById('game-container');
+    const header = document.querySelector('h1');
+    
+    // Calculate available space
+    const headerHeight = header ? header.offsetHeight + 10 : 0;
+    const availableWidth = window.innerWidth - 20;
+    const availableHeight = window.innerHeight - headerHeight - 20;
+    
+    // Maintain aspect ratio (16:9)
+    const aspectRatio = 16 / 9;
+    
+    if (availableWidth / availableHeight > aspectRatio) {
+        // Height is limiting factor
+        CANVAS_H = Math.floor(availableHeight);
+        CANVAS_W = Math.floor(CANVAS_H * aspectRatio);
+    } else {
+        // Width is limiting factor
+        CANVAS_W = Math.floor(availableWidth);
+        CANVAS_H = Math.floor(CANVAS_W / aspectRatio);
+    }
+    
+    // Set minimum size
+    CANVAS_W = Math.max(CANVAS_W, 320);
+    CANVAS_H = Math.max(CANVAS_H, 180);
+    
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    
+    // Regenerate terrain for new size
+    if (terrain.length > 0) {
+        generateTerrain();
+    }
+}
+
 // Initialize game
 function initGame() {
     canvas = document.getElementById('game-canvas');
     ctx = canvas.getContext('2d');
-    canvas.width = CANVAS_W;
-    canvas.height = CANVAS_H;
+    
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
     
     loadUpgrades();
     
