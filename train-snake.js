@@ -172,10 +172,10 @@ class SnakeAgent {
 }
 
 // Training configuration
-const POPULATION_SIZE = 50;
+const POPULATION_SIZE = 100;
 const GENERATIONS = 50;
 const MUTATION_RATE = 0.1;
-const MAX_STEPS = 200;
+const MAX_STEPS = 300;
 const COLS = 20;
 const ROWS = 20;
 
