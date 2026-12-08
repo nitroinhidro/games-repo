@@ -122,38 +122,6 @@ canvas {
 .control-btn:active {
     background: rgba(255,255,255,0.5);
 }
-#ai-toggle {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    padding: 0.5rem 1rem;
-    background: rgba(0,0,0,0.6);
-    color: #fff;
-    border: 2px solid #ffd166;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-    font-size: 0.9rem;
-    z-index: 5;
-}
-#ai-toggle:hover {
-    background: rgba(0,0,0,0.8);
-}
-#ai-status {
-    position: absolute;
-    top: 40px;
-    right: 10px;
-    background: rgba(0,0,0,0.6);
-    color: #fff;
-    padding: 0.5rem;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    z-index: 5;
-    display: none;
-}
-#ai-status.visible {
-    display: block;
-}
 </style>
 </head>
 <body>
@@ -165,15 +133,13 @@ canvas {
         <div id="fuel-bar"><div id="fuel-fill" style="width:100%"></div></div>
         <div>Coins: <span id="coins">0</span></div>
     </div>
-    <div id="ai-toggle">🤖 AI: OFF</div>
-    <div id="ai-status"></div>
     <div id="controls">
         <div class="control-btn" id="brake-btn">⬅️</div>
         <div class="control-btn" id="gas-btn">➡️</div>
     </div>
     <div id="overlay">
         <h2 id="overlay-title">Hill Climb Racing</h2>
-        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. Toggle AI to watch it play!</p>
+        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. AI drives automatically!</p>
         <button id="start-btn">Start Game</button>
         <button id="shop-btn">Upgrade Shop</button>
     </div>
@@ -196,7 +162,6 @@ let fuel = 100;
 let maxFuel = 100;
 
 // AI state
-let aiMode = false;
 let aiDecision = '';
 let aiThinking = '';
 
@@ -353,12 +318,12 @@ function initGame() {
     generateTerrain();
     
     // Spawn initial fuel pickup (closer for easier start)
-    spawnFuelPickup(400);
-    spawnFuelPickup(1200);
+    spawnFuelPickup(600);
+    spawnFuelPickup(1800);
     
     // Spawn initial coins
-    for (let i = 0; i < 8; i++) {
-        spawnTerrainCoin(150 + i * 120);
+    for (let i = 0; i < 5; i++) {
+        spawnTerrainCoin(200 + i * 150);
     }
     
     updateHUD();
@@ -391,7 +356,7 @@ function spawnTerrainCoin(x) {
     terrainCoins.push({ x: x, y: y, collected: false });
 }
 
-// AI Decision Making
+// AI Decision Making (always on)
 function aiDecide() {
     // Check terrain slope ahead
     const aheadX = car.x + 60;
@@ -480,21 +445,14 @@ function aiDecide() {
             aiThinking = 'Coasting at good speed';
         }
     }
-    
-    // Update AI status display
-    const aiStatus = document.getElementById('ai-status');
-    aiStatus.textContent = `Action: ${aiDecision}\nFuel: ${Math.floor(fuel)}%\nSpeed: ${car.vx.toFixed(1)}\nTerrain: ${slope > 0.2 ? 'Uphill' : slope < -0.2 ? 'Downhill' : 'Flat'}\nAI: ${aiThinking}`;
-    aiStatus.classList.add('visible');
 }
 
 // Update game
 function update() {
     if (!gameRunning || gameOver) return;
     
-    // AI decision making
-    if (aiMode) {
-        aiDecide();
-    }
+    // AI decision making (always on)
+    aiDecide();
     
     // Engine force
     const enginePower = 0.18 * upgrades.engine;
@@ -556,16 +514,16 @@ function update() {
     
     // Check for new pickups and coins (fuel cans get farther apart as you progress)
     const difficulty = Math.min(distance / 1000, 1);
-    const fuelSpacing = 600 + difficulty * 800;
+    const fuelSpacing = 1000 + difficulty * 1200;
     const nextPickupX = cameraX + CANVAS_W + 200;
     
     if (fuelPickups.length === 0 || fuelPickups[fuelPickups.length - 1].x < nextPickupX) {
         spawnFuelPickup(nextPickupX);
     }
     
-    // Coins are more frequent
-    for (let i = 0; i < 4; i++) {
-        spawnTerrainCoin(cameraX + CANVAS_W + 80 + i * 80);
+    // Coins are less frequent now
+    for (let i = 0; i < 2; i++) {
+        spawnTerrainCoin(cameraX + CANVAS_W + 100 + i * 150);
     }
     
     // Update distance
@@ -783,51 +741,33 @@ function startGame() {
     gameOver = false;
 }
 
-// Toggle AI mode
-document.getElementById('ai-toggle').addEventListener('click', () => {
-    aiMode = !aiMode;
-    const btn = document.getElementById('ai-toggle');
-    if (aiMode) {
-        btn.textContent = '🤖 AI: ON';
-        btn.style.borderColor = '#4CAF50';
-    } else {
-        btn.textContent = '🤖 AI: OFF';
-        btn.style.borderColor = '#ffd166';
-        document.getElementById('ai-status').classList.remove('visible');
-    }
-});
-
 // Input handling
 document.addEventListener('keydown', (e) => {
-    if (!aiMode) {
-        if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = true;
-        if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = true;
-    }
+    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = true;
 });
 
 document.addEventListener('keyup', (e) => {
-    if (!aiMode) {
-        if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = false;
-        if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = false;
-    }
+    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = false;
 });
 
 // Touch controls
 document.getElementById('gas-btn').addEventListener('touchstart', (e) => {
     e.preventDefault();
-    if (!aiMode) gasPressed = true;
+    gasPressed = true;
 });
 document.getElementById('gas-btn').addEventListener('touchend', (e) => {
     e.preventDefault();
-    if (!aiMode) gasPressed = false;
+    gasPressed = false;
 });
 document.getElementById('brake-btn').addEventListener('touchstart', (e) => {
     e.preventDefault();
-    if (!aiMode) brakePressed = true;
+    brakePressed = true;
 });
 document.getElementById('brake-btn').addEventListener('touchend', (e) => {
     e.preventDefault();
-    if (!aiMode) brakePressed = false;
+    brakePressed = false;
 });
 
 // Button handlers
