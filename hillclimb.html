@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Hill Climb Racing</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #1a1a2e;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    touch-action: none;
+}
+h1 {
+    font-size: 1.8rem;
+    color: #ffd166;
+    margin-bottom: 0.5rem;
+}
+#game-container {
+    position: relative;
+    border: 2px solid #ffd166;
+    border-radius: 8px;
+    overflow: hidden;
+}
+canvas {
+    display: block;
+    background: #87CEEB;
+}
+#hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 1rem;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    pointer-events: none;
+}
+#fuel-bar {
+    width: 150px;
+    height: 20px;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid #fff;
+    border-radius: 4px;
+    overflow: hidden;
+}
+#fuel-fill {
+    height: 100%;
+    background: #ff6b6b;
+    transition: width 0.1s;
+}
+#overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+#overlay.hidden { display: none; }
+#overlay h2 {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    color: #ffd166;
+}
+#overlay p {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    color: #ccc;
+    text-align: center;
+    max-width: 300px;
+}
+#overlay button {
+    padding: 0.8rem 2rem;
+    font-size: 1.1rem;
+    background: #ffd166;
+    color: #1a1a2e;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 0.3rem;
+}
+#overlay button:hover { transform: scale(1.05); }
+#overlay button:active { transform: scale(0.95); }
+#controls {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+.control-btn {
+    width: 70px;
+    height: 70px;
+    background: rgba(255,255,255,0.3);
+    border: 2px solid rgba(255,255,255,0.5);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    pointer-events: auto;
+    user-select: none;
+}
+.control-btn:active {
+    background: rgba(255,255,255,0.5);
+}
+</style>
+</head>
+<body>
+<h1>🚗 Hill Climb Racing</h1>
+<div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div id="hud">
+        <div>Distance: <span id="distance">0</span>m</div>
+        <div id="fuel-bar"><div id="fuel-fill" style="width:100%"></div></div>
+        <div>Coins: <span id="coins">0</span></div>
+    </div>
+    <div id="controls">
+        <div class="control-btn" id="brake-btn">⬅️</div>
+        <div class="control-btn" id="gas-btn">➡️</div>
+    </div>
+    <div id="overlay">
+        <h2 id="overlay-title">Hill Climb Racing</h2>
+        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. Upgrade your car to go further.</p>
+        <button id="start-btn">Start Game</button>
+        <button id="shop-btn">Upgrade Shop</button>
+    </div>
+</div>
+
+<script>
+// Game constants
+const CANVAS_W = 800;
+const CANVAS_H = 450;
+const GRAVITY = 0.3;
+const TERRAIN_SEGMENT = 10;
+
+// Game state
+let canvas, ctx;
+let gameRunning = false;
+let gameOver = false;
+let distance = 0;
+let coins = 0;
+let fuel = 100;
+let maxFuel = 100;
+
+// Car state
+let car = {
+    x: 100,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    angularVel: 0,
+    wheelRadius: 15,
+    bodyWidth: 60,
+    bodyHeight: 30
+};
+
+// Upgrades (persisted to localStorage)
+let upgrades = {
+    engine: 1,
+    suspension: 1,
+    wheels: 1,
+    fuelTank: 1
+};
+
+// Terrain
+let terrain = [];
+let terrainOffset = 0;
+
+// Fuel pickups
+let fuelPickups = [];
+
+// Coins on terrain
+let terrainCoins = [];
+
+// Input
+let gasPressed = false;
+let brakePressed = false;
+
+// Audio
+let audioCtx = null;
+function playSound(freq, duration, type = 'square') {
+    try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+}
+
+// Load upgrades from localStorage
+function loadUpgrades() {
+    try {
+        const saved = localStorage.getItem('hillclimb-upgrades');
+        if (saved) {
+            upgrades = JSON.parse(saved);
+        }
+    } catch (e) {}
+}
+
+// Save upgrades to localStorage
+function saveUpgrades() {
+    try {
+        localStorage.setItem('hillclimb-upgrades', JSON.stringify(upgrades));
+    } catch (e) {}
+}
+
+// Generate terrain height at given x position
+function getTerrainHeight(x) {
+    // Procedural terrain with increasing difficulty
+    const difficulty = Math.min(x / 5000, 1);
+    const baseHeight = CANVAS_H - 100;
+    
+    // Multiple sine waves for natural terrain
+    let y = baseHeight;
+    y -= Math.sin(x * 0.01) * 30 * (1 + difficulty);
+    y -= Math.sin(x * 0.025) * 15 * (1 + difficulty * 0.5);
+    y -= Math.sin(x * 0.05) * 8;
+    
+    // Add occasional large hills
+    y -= Math.sin(x * 0.003) * 50 * difficulty;
+    
+    return y;
+}
+
+// Initialize game
+function initGame() {
+    canvas = document.getElementById('game-canvas');
+    ctx = canvas.getContext('2d');
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    
+    loadUpgrades();
+    
+    // Reset game state
+    car.x = 100;
+    car.y = getTerrainHeight(100) - car.wheelRadius - car.bodyHeight;
+    car.vx = 0;
+    car.vy = 0;
+    car.angle = 0;
+    car.angularVel = 0;
+    
+    distance = 0;
+    fuel = maxFuel;
+    terrainOffset = 0;
+    fuelPickups = [];
+    terrainCoins = [];
+    gameOver = false;
+    
+    // Generate initial terrain
+    generateTerrain();
+    
+    // Spawn initial fuel pickup
+    spawnFuelPickup(500);
+    spawnFuelPickup(1500);
+    
+    // Spawn initial coins
+    for (let i = 0; i < 5; i++) {
+        spawnTerrainCoin(200 + i * 150);
+    }
+    
+    updateHUD();
+}
+
+// Generate terrain data
+function generateTerrain() {
+    terrain = [];
+    for (let x = 0; x < CANVAS_W + 100; x += TERRAIN_SEGMENT) {
+        terrain.push({
+            x: x,
+            y: getTerrainHeight(x - terrainOffset)
+        });
+    }
+}
+
+// Spawn fuel pickup
+function spawnFuelPickup(x) {
+    const y = getTerrainHeight(x - terrainOffset) - 50;
+    fuelPickups.push({ x: x, y: y, collected: false });
+}
+
+// Spawn coin on terrain
+function spawnTerrainCoin(x) {
+    const y = getTerrainHeight(x - terrainOffset) - 30;
+    terrainCoins.push({ x: x, y: y, collected: false });
+}
+
+// Update game
+function update() {
+    if (!gameRunning || gameOver) return;
+    
+    // Engine force
+    const enginePower = 0.15 * upgrades.engine;
+    if (gasPressed) {
+        car.vx += enginePower;
+        fuel -= 0.05;
+    }
+    if (brakePressed) {
+        car.vx -= enginePower * 0.7;
+        fuel -= 0.03;
+    }
+    
+    // Friction
+    car.vx *= 0.995;
+    
+    // Gravity
+    car.vy += GRAVITY;
+    
+    // Update position
+    car.x += car.vx;
+    car.y += car.vy;
+    
+    // Terrain collision
+    const terrainY = getTerrainHeight(car.x - terrainOffset);
+    const carBottom = car.y + car.bodyHeight + car.wheelRadius;
+    
+    if (carBottom > terrainY) {
+        car.y = terrainY - car.bodyHeight - car.wheelRadius;
+        car.vy = 0;
+        
+        // Calculate terrain slope for car angle
+        const slopeX = car.x + 10 - terrainOffset;
+        const slopeY = car.x - 10 - terrainOffset;
+        const h1 = getTerrainHeight(slopeX);
+        const h2 = getTerrainHeight(slopeY);
+        const slopeAngle = Math.atan2(h1 - h2, 20);
+        
+        // Smoothly adjust car angle to terrain
+        car.angle = car.angle * 0.9 + slopeAngle * 0.1;
+        
+        // Suspension bounce
+        if (Math.abs(car.vy) > 2) {
+            car.vy = -car.vy * 0.3 * upgrades.suspension;
+        }
+    }
+    
+    // Air rotation
+    if (carBottom < terrainY - 5) {
+        car.angularVel += 0.001;
+        car.angle += car.angularVel;
+    }
+    
+    // Update terrain offset (camera follows car)
+    if (car.x > CANVAS_W * 0.4) {
+        terrainOffset += car.vx;
+        car.x = CANVAS_W * 0.4;
+        generateTerrain();
+        
+        // Check for new pickups and coins
+        const nextPickupX = terrainOffset + CANVAS_W + 200;
+        if (fuelPickups.length === 0 || fuelPickups[fuelPickups.length - 1].x < nextPickupX) {
+            spawnFuelPickup(nextPickupX);
+        }
+        
+        for (let i = 0; i < 3; i++) {
+            spawnTerrainCoin(terrainOffset + CANVAS_W + 100 + i * 100);
+        }
+    }
+    
+    // Update distance
+    distance = Math.floor(terrainOffset / 10);
+    
+    // Check fuel pickup collisions
+    for (let pickup of fuelPickups) {
+        if (!pickup.collected) {
+            const dx = car.x - pickup.x;
+            const dy = car.y - pickup.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 40) {
+                pickup.collected = true;
+                fuel = Math.min(fuel + 30, maxFuel);
+                playSound(660, 0.1, 'sine');
+            }
+        }
+    }
+    
+    // Check coin collisions
+    for (let coin of terrainCoins) {
+        if (!coin.collected) {
+            const dx = car.x - coin.x;
+            const dy = car.y - coin.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 35) {
+                coin.collected = true;
+                coins++;
+                playSound(880, 0.05, 'sine');
+            }
+        }
+    }
+    
+    // Clean up collected items
+    fuelPickups = fuelPickups.filter(p => !p.collected && p.x > terrainOffset - 100);
+    terrainCoins = terrainCoins.filter(c => !c.collected && c.x > terrainOffset - 100);
+    
+    // Check if fuel ran out
+    if (fuel <= 0) {
+        gameOver = true;
+        showOverlay('Out of Fuel!', 'You ran out of fuel at ' + distance + 'm', 'Try Again');
+        playSound(220, 0.3, 'sawtooth');
+    }
+    
+    // Check if car flipped (angle too steep)
+    if (Math.abs(car.angle) > Math.PI / 1.5) {
+        gameOver = true;
+        showOverlay('Car Flipped!', 'You flipped at ' + distance + 'm', 'Try Again');
+        playSound(220, 0.3, 'sawtooth');
+    }
+    
+    updateHUD();
+}
+
+// Draw game
+function draw() {
+    // Sky
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    
+    // Clouds
+    drawClouds();
+    
+    // Terrain
+    ctx.fillStyle = '#8B4513';
+    ctx.beginPath();
+    ctx.moveTo(0, CANVAS_H);
+    for (let point of terrain) {
+        ctx.lineTo(point.x, point.y);
+    }
+    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+    
+    // Grass on top
+    ctx.strokeStyle = '#228B22';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < terrain.length - 1; i++) {
+        if (i === 0) {
+            ctx.moveTo(terrain[i].x, terrain[i].y);
+        } else {
+            ctx.lineTo(terrain[i].x, terrain[i].y);
+        }
+    }
+    ctx.stroke();
+    
+    // Fuel pickups
+    for (let pickup of fuelPickups) {
+        if (!pickup.collected) {
+            drawFuelPickup(pickup.x, pickup.y);
+        }
+    }
+    
+    // Coins
+    for (let coin of terrainCoins) {
+        if (!coin.collected) {
+            drawCoin(coin.x, coin.y);
+        }
+    }
+    
+    // Car
+    drawCar();
+}
+
+// Draw clouds
+function drawClouds() {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    const cloudOffset = (terrainOffset * 0.1) % CANVAS_W;
+    
+    for (let i = 0; i < 3; i++) {
+        const x = (i * 300 - cloudOffset + CANVAS_W) % CANVAS_W;
+        const y = 50 + i * 20;
+        ctx.beginPath();
+        ctx.arc(x, y, 25, 0, Math.PI * 2);
+        ctx.arc(x + 20, y - 10, 20, 0, Math.PI * 2);
+        ctx.arc(x + 40, y, 25, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+// Draw fuel pickup
+function drawFuelPickup(x, y) {
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(x, y, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⛽', x, y + 4);
+}
+
+// Draw coin
+function drawCoin(x, y) {
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#DAA520';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+// Draw car
+function drawCar() {
+    ctx.save();
+    ctx.translate(car.x, car.y + car.bodyHeight / 2);
+    ctx.rotate(car.angle);
+    
+    // Car body
+    ctx.fillStyle = '#4fc3f7';
+    ctx.fillRect(-car.bodyWidth / 2, -car.bodyHeight / 2, car.bodyWidth, car.bodyHeight);
+    
+    // Car cabin
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(-15, -car.bodyHeight / 2 - 10, 30, 15);
+    
+    // Wheels
+    ctx.fillStyle = '#333';
+    ctx.beginPath();
+    ctx.arc(-car.bodyWidth / 2 + 5, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(car.bodyWidth / 2 - 5, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Wheel hubs
+    ctx.fillStyle = '#888';
+    ctx.beginPath();
+    ctx.arc(-car.bodyWidth / 2 + 5, car.bodyHeight / 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(car.bodyWidth / 2 - 5, car.bodyHeight / 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.restore();
+}
+
+// Update HUD
+function updateHUD() {
+    document.getElementById('distance').textContent = distance;
+    document.getElementById('coins').textContent = coins;
+    const fuelPercent = (fuel / maxFuel) * 100;
+    document.getElementById('fuel-fill').style.width = fuelPercent + '%';
+    
+    // Fuel bar color
+    const fuelFill = document.getElementById('fuel-fill');
+    if (fuelPercent < 20) {
+        fuelFill.style.background = '#ff6b6b';
+    } else if (fuelPercent < 50) {
+        fuelFill.style.background = '#ffd166';
+    } else {
+        fuelFill.style.background = '#4CAF50';
+    }
+}
+
+// Show overlay
+function showOverlay(title, message, buttonText) {
+    document.getElementById('overlay-title').textContent = title;
+    document.getElementById('overlay-message').textContent = message;
+    document.getElementById('start-btn').textContent = buttonText;
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+// Start game
+function startGame() {
+    document.getElementById('overlay').classList.add('hidden');
+    gameRunning = true;
+    gameOver = false;
+}
+
+// Input handling
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = true;
+});
+
+document.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = false;
+});
+
+// Touch controls
+document.getElementById('gas-btn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    gasPressed = true;
+});
+document.getElementById('gas-btn').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    gasPressed = false;
+});
+document.getElementById('brake-btn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    brakePressed = true;
+});
+document.getElementById('brake-btn').addEventListener('touchend', (e) => {
+    e.preventDefault();
+    brakePressed = false;
+});
+
+// Button handlers
+document.getElementById('start-btn').addEventListener('click', () => {
+    startGame();
+});
+
+document.getElementById('shop-btn').addEventListener('click', () => {
+    showOverlay('Upgrade Shop', 'Coming soon!', 'Back');
+});
+
+// Game loop
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// Initialize
+initGame();
+gameLoop();
+</script>
+</body>
+</html>
