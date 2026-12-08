@@ -17,7 +17,7 @@
     ]
   ],
   "bias": 0.04456848204904784,
-  "generation": 100,
+  "generation": 50,
   "bestFitness": 1979.6,
-  "trainedAt": "2026-12-08T17:26:04.839Z"
+  "trainedAt": "2026-12-08T19:31:19.993Z"
 }
