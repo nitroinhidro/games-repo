@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gravity Ball</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+#game-container {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  background: linear-gradient(180deg, #1a1a4e 0%, #0a0a2e 100%);
+  border: 3px solid #4a4a8e;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(100, 100, 255, 0.3);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  text-shadow: 0 0 5px rgba(0,0,0,0.5);
+  z-index: 10;
+}
+#message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(0,0,0,0.8);
+  z-index: 20;
+  display: none;
+  background: rgba(0,0,0,0.7);
+  padding: 20px;
+  border-radius: 10px;
+}
+#message button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  font-size: 16px;
+  background: #4a4aff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+#message button:hover {
+  background: #6a6aff;
+}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game"></canvas>
+  <div id="ui">
+    <span>Score: <span id="score">0</span></span>
+    <span>Best: <span id="best">0</span></span>
+  </div>
+  <div id="message">
+    <div id="msg-text"></div>
+    <button id="restart-btn">Play Again</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const messageEl = document.getElementById('message');
+const msgText = document.getElementById('msg-text');
+const restartBtn = document.getElementById('restart-btn');
+
+canvas.width = 400;
+canvas.height = 600;
+
+let score = 0;
+let best = parseInt(localStorage.getItem('gravity-ball-best') || '0');
+bestEl.textContent = best;
+
+let ball = { x: 50, y: 300, vy: 0, radius: 12 };
+let gravity = 0.3;
+let obstacles = [];
+let particles = [];
+let gameRunning = false;
+let distance = 0;
+let level = 1;
+let speed = 2;
+
+function resetGame() {
+  ball = { x: 50, y: 300, vy: 0, radius: 12 };
+  gravity = 0.3;
+  obstacles = [];
+  particles = [];
+  score = 0;
+  distance = 0;
+  level = 1;
+  speed = 2;
+  scoreEl.textContent = '0';
+  messageEl.style.display = 'none';
+  gameRunning = true;
+}
+
+function spawnObstacle() {
+  const type = Math.random();
+  const gapSize = Math.max(80, 140 - level * 5);
+  
+  if (type < 0.4) {
+    // Top obstacle
+    const height = Math.random() * 150 + 50;
+    obstacles.push({
+      type: 'top',
+      x: 400,
+      y: 0,
+      width: 40,
+      height: height,
+      color: '#ff4444'
+    });
+  } else if (type < 0.8) {
+    // Bottom obstacle
+    const height = Math.random() * 150 + 50;
+    obstacles.push({
+      type: 'bottom',
+      x: 400,
+      y: 600 - height,
+      width: 40,
+      height: height,
+      color: '#ff4444'
+    });
+  } else {
+    // Both (gap in middle)
+    const gapY = Math.random() * (600 - gapSize - 100) + 50;
+    obstacles.push({
+      type: 'top',
+      x: 400,
+      y: 0,
+      width: 40,
+      height: gapY,
+      color: '#ff4444'
+    });
+    obstacles.push({
+      type: 'bottom',
+      x: 400,
+      y: gapY + gapSize,
+      width: 40,
+      height: 600 - gapY - gapSize,
+      color: '#ff4444'
+    });
+  }
+}
+
+function toggleGravity() {
+  if (!gameRunning) return;
+  gravity = -gravity;
+  ball.vy = gravity * 5;
+  
+  // Spawn particle effect
+  for (let i = 0; i < 5; i++) {
+    particles.push({
+      x: ball.x,
+      y: ball.y,
+      vx: (Math.random() - 0.5) * 4,
+      vy: (Math.random() - 0.5) * 4,
+      life: 20,
+      color: '#4a4aff'
+    });
+  }
+}
+
+function update() {
+  if (!gameRunning) return;
+
+  // Ball physics
+  ball.vy += gravity;
+  ball.y += ball.vy;
+  
+  // Bounce off walls
+  if (ball.y - ball.radius < 0) {
+    ball.y = ball.radius;
+    ball.vy = Math.abs(ball.vy) * 0.5;
+  }
+  if (ball.y + ball.radius > 600) {
+    ball.y = 600 - ball.radius;
+    ball.vy = -Math.abs(ball.vy) * 0.5;
+  }
+
+  // Move obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    obstacles[i].x -= speed;
+    
+    // Check collision
+    const obs = obstacles[i];
+    if (ball.x + ball.radius > obs.x && ball.x - ball.radius < obs.x + obs.width &&
+        ball.y + ball.radius > obs.y && ball.y - ball.radius < obs.y + obs.height) {
+      gameOver();
+      return;
+    }
+    
+    // Score when passed
+    if (obs.x + obs.width < ball.x && !obs.scored) {
+      obs.scored = true;
+      score++;
+      scoreEl.textContent = score;
+    }
+    
+    // Remove off-screen
+    if (obs.x + obs.width < 0) {
+      obstacles.splice(i, 1);
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Spawn new obstacles
+  distance++;
+  if (distance > 120 - level * 5) {
+    spawnObstacle();
+    distance = 0;
+  }
+
+  // Level up
+  if (score > 0 && score % 10 === 0 && score / 10 > level) {
+    level = score / 10;
+    speed = 2 + level * 0.3;
+  }
+}
+
+function draw() {
+  // Clear
+  ctx.clearRect(0, 0, 400, 600);
+  
+  // Draw grid background
+  ctx.strokeStyle = 'rgba(100, 100, 255, 0.1)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < 400; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 600);
+    ctx.stroke();
+  }
+  for (let y = 0; y < 600; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(400, y);
+    ctx.stroke();
+  }
+
+  // Draw ball with glow
+  ctx.shadowColor = '#4a4aff';
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = '#6a6aff';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  
+  // Ball highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.beginPath();
+  ctx.arc(ball.x - 3, ball.y - 3, ball.radius * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw obstacles
+  for (const obs of obstacles) {
+    ctx.fillStyle = obs.color;
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+    
+    // Obstacle glow
+    ctx.shadowColor = obs.color;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+    ctx.shadowBlur = 0;
+  }
+
+  // Draw particles
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life / 20;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Gravity indicator
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  if (gravity > 0) {
+    ctx.fillText('▼ gravity down', 200, 580);
+  } else {
+    ctx.fillText('▲ gravity up', 200, 580);
+  }
+}
+
+function gameOver() {
+  gameRunning = false;
+  if (score > best) {
+    best = score;
+    localStorage.setItem('gravity-ball-best', best.toString());
+    bestEl.textContent = best;
+    msgText.innerHTML = `Game Over!<br>Score: ${score}<br><span style="color: #ffd700;">New Best!</span>`;
+  } else {
+    msgText.innerHTML = `Game Over!<br>Score: ${score}`;
+  }
+  messageEl.style.display = 'block';
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Controls
+document.addEventListener('click', toggleGravity);
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+    e.preventDefault();
+    toggleGravity();
+  }
+});
+
+restartBtn.addEventListener('click', resetGame);
+
+resetGame();
+gameLoop();
+</script>
+</body>
+</html>

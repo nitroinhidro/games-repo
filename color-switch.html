@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Switch</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', sans-serif;
+  overflow: hidden;
+}
+#game-container {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  background: linear-gradient(180deg, #16213e 0%, #1a1a2e 100%);
+  border: 3px solid #4a4a8e;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(100, 100, 255, 0.3);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  text-shadow: 0 0 5px rgba(0,0,0,0.5);
+  z-index: 10;
+}
+#message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(0,0,0,0.8);
+  z-index: 20;
+  display: none;
+  background: rgba(0,0,0,0.7);
+  padding: 20px;
+  border-radius: 10px;
+}
+#message button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  font-size: 16px;
+  background: #4a4aff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+#message button:hover {
+  background: #6a6aff;
+}
+#color-indicator {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  z-index: 10;
+  transition: background 0.2s;
+}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game"></canvas>
+  <div id="ui">
+    <span>Score: <span id="score">0</span></span>
+    <span>Best: <span id="best">0</span></span>
+  </div>
+  <div id="message">
+    <div id="msg-text"></div>
+    <button id="restart-btn">Play Again</button>
+  </div>
+  <div id="color-indicator"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const messageEl = document.getElementById('message');
+const msgText = document.getElementById('msg-text');
+const restartBtn = document.getElementById('restart-btn');
+const colorIndicator = document.getElementById('color-indicator');
+
+canvas.width = 400;
+canvas.height = 600;
+
+const COLORS = [
+  { name: 'red', hex: '#ff4444' },
+  { name: 'blue', hex: '#4444ff' },
+  { name: 'green', hex: '#44ff44' },
+  { name: 'yellow', hex: '#ffff44' }
+];
+
+let score = 0;
+let best = parseInt(localStorage.getItem('color-switch-best') || '0');
+bestEl.textContent = best;
+
+let ball = { x: 200, y: 500, vy: 0, colorIndex: 0, radius: 15 };
+let obstacles = [];
+let particles = [];
+let gameRunning = false;
+let distance = 0;
+let speed = 3;
+let level = 1;
+
+function resetGame() {
+  ball = { x: 200, y: 500, vy: 0, colorIndex: 0, radius: 15 };
+  obstacles = [];
+  particles = [];
+  score = 0;
+  distance = 0;
+  speed = 3;
+  level = 1;
+  scoreEl.textContent = '0';
+  messageEl.style.display = 'none';
+  gameRunning = true;
+  updateColorIndicator();
+}
+
+function updateColorIndicator() {
+  colorIndicator.style.background = COLORS[ball.colorIndex].hex;
+}
+
+function changeColor() {
+  if (!gameRunning) return;
+  ball.colorIndex = (ball.colorIndex + 1) % COLORS.length;
+  updateColorIndicator();
+  
+  // Particle effect
+  for (let i = 0; i < 8; i++) {
+    const angle = (Math.PI * 2 * i) / 8;
+    particles.push({
+      x: ball.x,
+      y: ball.y,
+      vx: Math.cos(angle) * 3,
+      vy: Math.sin(angle) * 3,
+      life: 15,
+      color: COLORS[ball.colorIndex].hex
+    });
+  }
+}
+
+function spawnObstacle() {
+  const colorIndex = Math.floor(Math.random() * COLORS.length);
+  const type = Math.random();
+  
+  if (type < 0.5) {
+    // Single ring
+    obstacles.push({
+      type: 'ring',
+      x: 400,
+      y: Math.random() * 400 + 100,
+      radius: 40,
+      colorIndex: colorIndex,
+      scored: false
+    });
+  } else {
+    // Two rings with different colors
+    obstacles.push({
+      type: 'ring',
+      x: 400,
+      y: Math.random() * 300 + 100,
+      radius: 35,
+      colorIndex: colorIndex,
+      scored: false
+    });
+    obstacles.push({
+      type: 'ring',
+      x: 400,
+      y: Math.random() * 300 + 250,
+      radius: 35,
+      colorIndex: (colorIndex + 1) % COLORS.length,
+      scored: false
+    });
+  }
+}
+
+function update() {
+  if (!gameRunning) return;
+
+  // Ball physics (jump)
+  ball.vy += 0.15;
+  ball.y += ball.vy;
+  
+  // Floor bounce
+  if (ball.y + ball.radius > 550) {
+    ball.y = 550 - ball.radius;
+    ball.vy = -8;
+  }
+  if (ball.y - ball.radius < 0) {
+    ball.y = ball.radius;
+    ball.vy = Math.abs(ball.vy) * 0.5;
+  }
+
+  // Move obstacles
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const obs = obstacles[i];
+    obs.x -= speed;
+    
+    // Check collision with ring
+    const dx = ball.x - obs.x;
+    const dy = ball.y - obs.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    
+    if (Math.abs(dist - obs.radius) < ball.radius + 5) {
+      if (obs.colorIndex === ball.colorIndex) {
+        // Match - pass through
+        if (!obs.scored) {
+          obs.scored = true;
+          score++;
+          scoreEl.textContent = score;
+          
+          // Success particles
+          for (let j = 0; j < 10; j++) {
+            const angle = (Math.PI * 2 * j) / 10;
+            particles.push({
+              x: obs.x,
+              y: obs.y,
+              vx: Math.cos(angle) * 4,
+              vy: Math.sin(angle) * 4,
+              life: 20,
+              color: COLORS[obs.colorIndex].hex
+            });
+          }
+        }
+      } else {
+        // Wrong color - game over
+        gameOver();
+        return;
+      }
+    }
+    
+    // Remove off-screen
+    if (obs.x + obs.radius < 0) {
+      obstacles.splice(i, 1);
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Spawn new obstacles
+  distance++;
+  if (distance > 100 - level * 3) {
+    spawnObstacle();
+    distance = 0;
+  }
+
+  // Level up
+  if (score > 0 && score % 5 === 0 && score / 5 > level) {
+    level = score / 5;
+    speed = 3 + level * 0.2;
+  }
+}
+
+function draw() {
+  // Clear
+  ctx.clearRect(0, 0, 400, 600);
+  
+  // Draw grid background
+  ctx.strokeStyle = 'rgba(100, 100, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < 400; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 600);
+    ctx.stroke();
+  }
+  for (let y = 0; y < 600; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(400, y);
+    ctx.stroke();
+  }
+
+  // Draw ball with glow
+  const currentColor = COLORS[ball.colorIndex].hex;
+  ctx.shadowColor = currentColor;
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = currentColor;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  
+  // Ball highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.beginPath();
+  ctx.arc(ball.x - 4, ball.y - 4, ball.radius * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw obstacles (rings)
+  for (const obs of obstacles) {
+    const obsColor = COLORS[obs.colorIndex].hex;
+    ctx.strokeStyle = obsColor;
+    ctx.lineWidth = 8;
+    ctx.shadowColor = obsColor;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    
+    // Inner glow
+    ctx.fillStyle = obsColor;
+    ctx.globalAlpha = 0.1;
+    ctx.beginPath();
+    ctx.arc(obs.x, obs.y, obs.radius - 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // Draw particles
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life / 20;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Floor
+  ctx.fillStyle = 'rgba(100, 100, 255, 0.2)';
+  ctx.fillRect(0, 550, 400, 50);
+}
+
+function gameOver() {
+  gameRunning = false;
+  if (score > best) {
+    best = score;
+    localStorage.setItem('color-switch-best', best.toString());
+    bestEl.textContent = best;
+    msgText.innerHTML = `Game Over!<br>Score: ${score}<br><span style="color: #ffd700;">New Best!</span>`;
+  } else {
+    msgText.innerHTML = `Game Over!<br>Score: ${score}`;
+  }
+  messageEl.style.display = 'block';
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Controls
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'restart-btn') return;
+  changeColor();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+    e.preventDefault();
+    changeColor();
+  }
+});
+
+restartBtn.addEventListener('click', resetGame);
+
+resetGame();
+gameLoop();
+</script>
+</body>
+</html>
