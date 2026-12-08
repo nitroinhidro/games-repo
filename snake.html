@@ -157,6 +157,19 @@ class SnakeBrain {
     }
 }
 
+
+// Load trained brain if available
+let trainedBrain = null;
+try {
+    const brainData = JSON.parse(fs.readFileSync('/opt/data/public/games-repo/snake-ai-brain.json', 'utf8'));
+    trainedBrain = new SnakeBrain();
+    trainedBrain.weights = brainData.weights;
+    trainedBrain.bias = brainData.bias;
+    console.log('Loaded trained brain from generation ' + brainData.generation + ' with fitness ' + brainData.bestFitness);
+} catch (e) {
+    console.log('No trained brain found, using random weights');
+}
+
 // Snake Agent for training
 class SnakeAgent {
     constructor(brain = null) {
