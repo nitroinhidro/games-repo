@@ -183,8 +183,8 @@ canvas {
 // Game constants
 let CANVAS_W = 800;
 let CANVAS_H = 450;
-const GRAVITY = 0.3;
-const TERRAIN_SEGMENT = 10;
+const GRAVITY = 0.35;
+const TERRAIN_SEGMENT = 8;
 
 // Game state
 let canvas, ctx;
@@ -208,9 +208,9 @@ let car = {
     vy: 0,
     angle: 0,
     angularVel: 0,
-    wheelRadius: 15,
-    bodyWidth: 60,
-    bodyHeight: 30
+    wheelRadius: 14,
+    bodyWidth: 55,
+    bodyHeight: 28
 };
 
 // Camera offset (follows car)
@@ -275,17 +275,18 @@ function saveUpgrades() {
 // Generate terrain height at given world x position
 function getTerrainHeight(x) {
     // Procedural terrain with increasing difficulty
-    const difficulty = Math.min(x / 5000, 1);
+    const difficulty = Math.min(x / 8000, 1);
     const baseHeight = CANVAS_H - 100;
     
     // Multiple sine waves for natural terrain
     let y = baseHeight;
-    y -= Math.sin(x * 0.01) * 30 * (1 + difficulty);
-    y -= Math.sin(x * 0.025) * 15 * (1 + difficulty * 0.5);
-    y -= Math.sin(x * 0.05) * 8;
+    y -= Math.sin(x * 0.008) * 35 * (1 + difficulty * 0.8);
+    y -= Math.sin(x * 0.02) * 18 * (1 + difficulty * 0.6);
+    y -= Math.sin(x * 0.04) * 10;
     
-    // Add occasional large hills
-    y -= Math.sin(x * 0.003) * 50 * difficulty;
+    // Add occasional large hills (increasing with difficulty)
+    y -= Math.sin(x * 0.002) * 60 * difficulty;
+    y -= Math.sin(x * 0.001) * 80 * difficulty * difficulty;
     
     return y;
 }
@@ -351,13 +352,13 @@ function initGame() {
     // Generate initial terrain
     generateTerrain();
     
-    // Spawn initial fuel pickup
-    spawnFuelPickup(500);
-    spawnFuelPickup(1500);
+    // Spawn initial fuel pickup (closer for easier start)
+    spawnFuelPickup(400);
+    spawnFuelPickup(1200);
     
     // Spawn initial coins
-    for (let i = 0; i < 5; i++) {
-        spawnTerrainCoin(200 + i * 150);
+    for (let i = 0; i < 8; i++) {
+        spawnTerrainCoin(150 + i * 120);
     }
     
     updateHUD();
@@ -380,26 +381,26 @@ function generateTerrain() {
 
 // Spawn fuel pickup at world position
 function spawnFuelPickup(x) {
-    const y = getTerrainHeight(x) - 50;
+    const y = getTerrainHeight(x) - 45;
     fuelPickups.push({ x: x, y: y, collected: false });
 }
 
 // Spawn coin at world position
 function spawnTerrainCoin(x) {
-    const y = getTerrainHeight(x) - 30;
+    const y = getTerrainHeight(x) - 25;
     terrainCoins.push({ x: x, y: y, collected: false });
 }
 
 // AI Decision Making
 function aiDecide() {
     // Check terrain slope ahead
-    const aheadX = car.x + 50;
+    const aheadX = car.x + 60;
     const currentHeight = getTerrainHeight(car.x);
     const aheadHeight = getTerrainHeight(aheadX);
-    const slope = (aheadHeight - currentHeight) / 50;
+    const slope = (aheadHeight - currentHeight) / 60;
     
     // Check fuel level
-    const fuelLow = fuel < 20;
+    const fuelLow = fuel < 25;
     
     // Check for nearby fuel pickups
     let nearestFuelDist = Infinity;
@@ -424,37 +425,37 @@ function aiDecide() {
     }
     
     // AI Logic
-    if (slope > 0.3) {
+    if (slope > 0.35) {
         // Steep uphill - gas hard
         gasPressed = true;
         brakePressed = false;
         aiDecision = 'Gas';
-        aiThinking = 'Steep uphill ahead, need power';
-    } else if (slope < -0.3) {
+        aiThinking = 'Steep uphill, need power';
+    } else if (slope < -0.35) {
         // Steep downhill - brake to control speed
         gasPressed = false;
         brakePressed = true;
         aiDecision = 'Brake';
         aiThinking = 'Steep downhill, control speed';
-    } else if (fuelLow && nearestFuelDist < 200) {
+    } else if (fuelLow && nearestFuelDist < 300) {
         // Low fuel, fuel pickup nearby - drive carefully to it
         gasPressed = true;
         brakePressed = false;
         aiDecision = 'Gas';
         aiThinking = 'Low fuel, driving to fuel pickup';
-    } else if (nearestCoinDist < 100) {
+    } else if (nearestCoinDist < 120) {
         // Coin nearby - try to collect it
         gasPressed = true;
         brakePressed = false;
         aiDecision = 'Gas';
         aiThinking = 'Collecting coin';
-    } else if (car.angle > 0.5) {
+    } else if (car.angle > 0.6) {
         // Car tilting forward - brake to prevent flip
         gasPressed = false;
         brakePressed = true;
         aiDecision = 'Brake';
         aiThinking = 'Car tilting forward, preventing flip';
-    } else if (car.angle < -0.5) {
+    } else if (car.angle < -0.6) {
         // Car tilting backward - gas to prevent flip
         gasPressed = true;
         brakePressed = false;
@@ -462,11 +463,16 @@ function aiDecide() {
         aiThinking = 'Car tilting backward, preventing flip';
     } else {
         // Normal driving - maintain speed
-        if (car.vx < 3) {
+        if (car.vx < 3.5) {
             gasPressed = true;
             brakePressed = false;
             aiDecision = 'Gas';
             aiThinking = 'Maintaining speed';
+        } else if (car.vx > 6) {
+            gasPressed = false;
+            brakePressed = true;
+            aiDecision = 'Brake';
+            aiThinking = 'Too fast, slowing down';
         } else {
             gasPressed = false;
             brakePressed = false;
@@ -491,18 +497,18 @@ function update() {
     }
     
     // Engine force
-    const enginePower = 0.15 * upgrades.engine;
+    const enginePower = 0.18 * upgrades.engine;
     if (gasPressed) {
         car.vx += enginePower;
-        fuel -= 0.05;
+        fuel -= 0.08;
     }
     if (brakePressed) {
-        car.vx -= enginePower * 0.7;
-        fuel -= 0.03;
+        car.vx -= enginePower * 0.8;
+        fuel -= 0.04;
     }
     
     // Friction
-    car.vx *= 0.995;
+    car.vx *= 0.993;
     
     // Gravity
     car.vy += GRAVITY;
@@ -520,24 +526,24 @@ function update() {
         car.vy = 0;
         
         // Calculate terrain slope for car angle
-        const slopeX = car.x + 10;
-        const slopeY = car.x - 10;
+        const slopeX = car.x + 12;
+        const slopeY = car.x - 12;
         const h1 = getTerrainHeight(slopeX);
         const h2 = getTerrainHeight(slopeY);
-        const slopeAngle = Math.atan2(h1 - h2, 20);
+        const slopeAngle = Math.atan2(h1 - h2, 24);
         
         // Smoothly adjust car angle to terrain
-        car.angle = car.angle * 0.9 + slopeAngle * 0.1;
+        car.angle = car.angle * 0.85 + slopeAngle * 0.15;
         
         // Suspension bounce
-        if (Math.abs(car.vy) > 2) {
-            car.vy = -car.vy * 0.3 * upgrades.suspension;
+        if (Math.abs(car.vy) > 2.5) {
+            car.vy = -car.vy * 0.25 * upgrades.suspension;
         }
     }
     
     // Air rotation
-    if (carBottom < terrainY - 5) {
-        car.angularVel += 0.001;
+    if (carBottom < terrainY - 8) {
+        car.angularVel += 0.0015;
         car.angle += car.angularVel;
     }
     
@@ -548,14 +554,18 @@ function update() {
     // Regenerate terrain based on camera position
     generateTerrain();
     
-    // Check for new pickups and coins
+    // Check for new pickups and coins (fuel cans get farther apart as you progress)
+    const difficulty = Math.min(distance / 1000, 1);
+    const fuelSpacing = 600 + difficulty * 800;
     const nextPickupX = cameraX + CANVAS_W + 200;
+    
     if (fuelPickups.length === 0 || fuelPickups[fuelPickups.length - 1].x < nextPickupX) {
         spawnFuelPickup(nextPickupX);
     }
     
-    for (let i = 0; i < 3; i++) {
-        spawnTerrainCoin(cameraX + CANVAS_W + 100 + i * 100);
+    // Coins are more frequent
+    for (let i = 0; i < 4; i++) {
+        spawnTerrainCoin(cameraX + CANVAS_W + 80 + i * 80);
     }
     
     // Update distance
@@ -567,9 +577,9 @@ function update() {
             const dx = car.x - pickup.x;
             const dy = car.y - pickup.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 40) {
+            if (dist < 45) {
                 pickup.collected = true;
-                fuel = Math.min(fuel + 30, maxFuel);
+                fuel = Math.min(fuel + 35, maxFuel);
                 playSound(660, 0.1, 'sine');
             }
         }
@@ -581,7 +591,7 @@ function update() {
             const dx = car.x - coin.x;
             const dy = car.y - coin.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist < 35) {
+            if (dist < 38) {
                 coin.collected = true;
                 coins++;
                 playSound(880, 0.05, 'sine');
@@ -601,7 +611,7 @@ function update() {
     }
     
     // Check if car flipped (angle too steep)
-    if (Math.abs(car.angle) > Math.PI / 1.5) {
+    if (Math.abs(car.angle) > Math.PI / 1.4) {
         gameOver = true;
         showOverlay('Car Flipped!', 'You flipped at ' + distance + 'm', 'Try Again');
         playSound(220, 0.3, 'sawtooth');
@@ -633,7 +643,7 @@ function draw() {
     
     // Grass on top
     ctx.strokeStyle = '#228B22';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     for (let i = 0; i < terrain.length - 1; i++) {
         const screenX = terrain[i].x - cameraX;
@@ -686,55 +696,55 @@ function drawClouds() {
 function drawFuelPickup(x, y) {
     ctx.fillStyle = '#ff6b6b';
     ctx.beginPath();
-    ctx.arc(x, y, 12, 0, Math.PI * 2);
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⛽', x, y + 4);
+    ctx.fillText('⛽', x, y + 5);
 }
 
 // Draw coin
 function drawCoin(x, y) {
     ctx.fillStyle = '#FFD700';
     ctx.beginPath();
-    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#DAA520';
     ctx.lineWidth = 2;
     ctx.stroke();
 }
 
-// Draw car
+// Draw car (RED as requested)
 function drawCar(screenX, y) {
     ctx.save();
     ctx.translate(screenX, y + car.bodyHeight / 2);
     ctx.rotate(car.angle);
     
-    // Car body
-    ctx.fillStyle = '#4fc3f7';
+    // Car body (RED)
+    ctx.fillStyle = '#e74c3c';
     ctx.fillRect(-car.bodyWidth / 2, -car.bodyHeight / 2, car.bodyWidth, car.bodyHeight);
     
     // Car cabin
     ctx.fillStyle = '#fff';
-    ctx.fillRect(-15, -car.bodyHeight / 2 - 10, 30, 15);
+    ctx.fillRect(-14, -car.bodyHeight / 2 - 10, 28, 14);
     
     // Wheels
     ctx.fillStyle = '#333';
     ctx.beginPath();
-    ctx.arc(-car.bodyWidth / 2 + 5, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
+    ctx.arc(-car.bodyWidth / 2 + 4, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(car.bodyWidth / 2 - 5, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
+    ctx.arc(car.bodyWidth / 2 - 4, car.bodyHeight / 2, car.wheelRadius, 0, Math.PI * 2);
     ctx.fill();
     
     // Wheel hubs
     ctx.fillStyle = '#888';
     ctx.beginPath();
-    ctx.arc(-car.bodyWidth / 2 + 5, car.bodyHeight / 2, 5, 0, Math.PI * 2);
+    ctx.arc(-car.bodyWidth / 2 + 4, car.bodyHeight / 2, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(car.bodyWidth / 2 - 5, car.bodyHeight / 2, 5, 0, Math.PI * 2);
+    ctx.arc(car.bodyWidth / 2 - 4, car.bodyHeight / 2, 5, 0, Math.PI * 2);
     ctx.fill();
     
     ctx.restore();

@@ -254,7 +254,7 @@ highScore=parseInt(localStorage.getItem('tetris_high'))||0;
             }
         }
         if (cleared > 0) {
-        const pts = [0, 100, 300, 500, 800];
+        const pts = [0, 40, 100, 300, 1200];
         score += pts[cleared] * level;
         lines += cleared;
         level = Math.floor(lines / 10) + 1;
@@ -287,7 +287,7 @@ highScore=parseInt(localStorage.getItem('tetris_high'))||0;
             spawnPiece();
         }
         draw();
-        const speed = Math.max(100, 500 - (level - 1) * 40);
+        const speed = Math.max(50, 800 - (level - 1) * 70);
         gameLoop = setTimeout(drop, speed);
     }
 
@@ -349,11 +349,11 @@ highScore=parseInt(localStorage.getItem('tetris_high'))||0;
     document.getElementById('btnLeft').addEventListener('touchstart', e => { e.preventDefault(); if(!collide(currentPiece.shape, currentPiece.x-1,currentPiece.y)) currentPiece.x--; draw(); });
     document.getElementById('btnRight').addEventListener('touchstart', e => { e.preventDefault(); if(!collide(currentPiece.shape, currentPiece.x+1,currentPiece.y)) currentPiece.x++; draw(); });
     document.getElementById('btnRotate').addEventListener('touchstart', e => { e.preventDefault(); const r=rotate(currentPiece.shape); if(!collide(r,currentPiece.x,currentPiece.y)) currentPiece.shape=r; draw(); });
-    document.getElementById('btnDrop').addEventListener('touchstart', e => { e.preventDefault(); while(!collide(currentPiece.shape,currentPiece.y+1)) currentPiece.y++; drop(); });
+    document.getElementById('btnDrop').addEventListener('touchstart', e => { e.preventDefault(); while (!collide(currentPiece.shape, currentPiece.x, currentPiece.y + 1)) currentPiece.y++; drop(); });
     document.getElementById('btnLeft').addEventListener('mousedown', () => { if(!collide(currentPiece.shape,currentPiece.x-1,currentPiece.y)) currentPiece.x--; draw(); });
     document.getElementById('btnRight').addEventListener('mousedown', () => { if(!collide(currentPiece.shape,currentPiece.x+1,currentPiece.y)) currentPiece.x++; draw(); });
     document.getElementById('btnRotate').addEventListener('mousedown', () => { const r=rotate(currentPiece.shape); if(!collide(r,currentPiece.x,currentPiece.y)) currentPiece.shape=r; draw(); });
-    document.getElementById('btnDrop').addEventListener('mousedown', () => { while(!collide(currentPiece.shape,currentPiece.y+1)) currentPiece.y++; drop(); });
+    document.getElementById('btnDrop').addEventListener('mousedown', () => { while (!collide(currentPiece.shape, currentPiece.x, currentPiece.y + 1)) currentPiece.y++; drop(); });
 
     resetGame();
     </script>

@@ -55,7 +55,7 @@ const startBtn=document.getElementById('start-btn');
 const scoreEl=document.getElementById('score');
 const highEl=document.getElementById('high');
 let W,H,gridSize,cols,rows;
-let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten,isPaused;
+let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten,isPaused,gameSpeed;
 let audioCtx=null;
 function playSound(freq,duration,type='square'){
 try{
@@ -80,7 +80,7 @@ function initGame(){
 const cx=Math.floor(cols/2),cy=Math.floor(rows/2);
 snake=[{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
 direction={x:1,y:0};nextDirection={x:1,y:0};
-score=0;foodEaten=0;isPaused=false;
+score=0;foodEaten=0;isPaused=false;gameSpeed=120;
 scoreEl.textContent='0';
 highScore=parseInt(localStorage.getItem('snake_high'))||0;
 highEl.textContent=highScore;
@@ -107,6 +107,12 @@ if(score>highScore){
 highScore=score;highEl.textContent=highScore;
 localStorage.setItem('snake_high',highScore);
 playSound(659,0.15,'sine');
+}
+// Speed up every 5 food eaten (like original Nokia Snake)
+if(foodEaten%5===0&&gameSpeed>50){
+gameSpeed-=10;
+clearInterval(gameLoop);
+gameLoop=setInterval(update,gameSpeed);
 }
 placeFood();
 }else{
@@ -155,7 +161,7 @@ startBtn.textContent='Resume';
 overlay.classList.remove('hidden');
 }else{
 overlay.classList.add('hidden');
-gameLoop=setInterval(update,120-foodEaten*2);
+gameLoop=setInterval(update,gameSpeed);
 }
 }
 function setDirection(dx,dy){
@@ -166,7 +172,7 @@ nextDirection={x:dx,y:dy};
 startBtn.addEventListener('click',()=>{
 overlay.classList.add('hidden');
 initGame();isRunning=true;
-gameLoop=setInterval(update,120-foodEaten*2);
+gameLoop=setInterval(update,gameSpeed);
 });
 document.getElementById('up').addEventListener('click',()=>setDirection(0,-1));
 document.getElementById('down').addEventListener('click',()=>setDirection(0,1));
@@ -198,7 +204,7 @@ else if(dy<-20)setDirection(0,-1);
 }
 },{passive:false});
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
-setupCanvas();initGame();isRunning=true;gameLoop=setInterval(update,120);
+setupCanvas();initGame();isRunning=true;gameLoop=setInterval(update,gameSpeed);
 </script>
 </body>
 </html>

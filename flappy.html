@@ -40,11 +40,11 @@ const overlayMessage=document.getElementById('overlay-message');
 const startBtn=document.getElementById('start-btn');
 const scoreDisplay=document.getElementById('score-display');
 let W,H;
-const gravity=0.4;
-const flapForce=-7;
-const pipeWidth=60;
-const pipeGap=160;
-const pipeSpeed=2.5;
+const gravity=0.25;
+const flapForce=-4.5;
+const pipeWidth=52;
+const pipeGap=140;
+const pipeSpeed=2;
 let bird,pipes,score,gameLoop,isRunning,isGameOver,pipeTimer,highScore;
 let audioCtx=null;
 function playSound(freq,duration,type='square'){
@@ -66,7 +66,7 @@ W=Math.floor(size);H=Math.floor(size);
 canvas.width=W;canvas.height=H;
 }
 function initGame(){
-bird={x:W*0.3,y:H/2,v:0,r:15};
+bird={x:W*0.3,y:H/2,v:0,r:12};
 pipes=[];score=0;
 pipeTimer=0;
 updateScoreDisplay();
