@@ -161,7 +161,7 @@ let coins = 0;
 let fuel = 100;
 let maxFuel = 100;
 
-// Car state
+// Car state (absolute world coordinates)
 let car = {
     x: 100,
     y: 0,
@@ -174,6 +174,9 @@ let car = {
     bodyHeight: 30
 };
 
+// Camera offset (follows car)
+let cameraX = 0;
+
 // Upgrades (persisted to localStorage)
 let upgrades = {
     engine: 1,
@@ -182,14 +185,13 @@ let upgrades = {
     fuelTank: 1
 };
 
-// Terrain
+// Terrain (absolute world coordinates)
 let terrain = [];
-let terrainOffset = 0;
 
-// Fuel pickups
+// Fuel pickups (absolute world coordinates)
 let fuelPickups = [];
 
-// Coins on terrain
+// Coins on terrain (absolute world coordinates)
 let terrainCoins = [];
 
 // Input
@@ -231,7 +233,7 @@ function saveUpgrades() {
     } catch (e) {}
 }
 
-// Generate terrain height at given x position
+// Generate terrain height at given world x position
 function getTerrainHeight(x) {
     // Procedural terrain with increasing difficulty
     const difficulty = Math.min(x / 5000, 1);
@@ -251,7 +253,6 @@ function getTerrainHeight(x) {
 
 // Resize canvas to fit viewport
 function resizeCanvas() {
-    const container = document.getElementById('game-container');
     const header = document.querySelector('h1');
     
     // Calculate available space
@@ -280,9 +281,7 @@ function resizeCanvas() {
     canvas.height = CANVAS_H;
     
     // Regenerate terrain for new size
-    if (terrain.length > 0) {
-        generateTerrain();
-    }
+    generateTerrain();
 }
 
 // Initialize game
@@ -305,7 +304,7 @@ function initGame() {
     
     distance = 0;
     fuel = maxFuel;
-    terrainOffset = 0;
+    cameraX = 0;
     fuelPickups = [];
     terrainCoins = [];
     gameOver = false;
@@ -328,23 +327,27 @@ function initGame() {
 // Generate terrain data
 function generateTerrain() {
     terrain = [];
-    for (let x = 0; x < CANVAS_W + 100; x += TERRAIN_SEGMENT) {
+    // Generate terrain from cameraX to cameraX + CANVAS_W + 100
+    const startX = Math.floor(cameraX / TERRAIN_SEGMENT) * TERRAIN_SEGMENT;
+    const endX = cameraX + CANVAS_W + 100;
+    
+    for (let x = startX; x < endX; x += TERRAIN_SEGMENT) {
         terrain.push({
             x: x,
-            y: getTerrainHeight(x - terrainOffset)
+            y: getTerrainHeight(x)
         });
     }
 }
 
-// Spawn fuel pickup
+// Spawn fuel pickup at world position
 function spawnFuelPickup(x) {
-    const y = getTerrainHeight(x - terrainOffset) - 50;
+    const y = getTerrainHeight(x) - 50;
     fuelPickups.push({ x: x, y: y, collected: false });
 }
 
-// Spawn coin on terrain
+// Spawn coin at world position
 function spawnTerrainCoin(x) {
-    const y = getTerrainHeight(x - terrainOffset) - 30;
+    const y = getTerrainHeight(x) - 30;
     terrainCoins.push({ x: x, y: y, collected: false });
 }
 
@@ -374,7 +377,7 @@ function update() {
     car.y += car.vy;
     
     // Terrain collision
-    const terrainY = getTerrainHeight(car.x - terrainOffset);
+    const terrainY = getTerrainHeight(car.x);
     const carBottom = car.y + car.bodyHeight + car.wheelRadius;
     
     if (carBottom > terrainY) {
@@ -382,8 +385,8 @@ function update() {
         car.vy = 0;
         
         // Calculate terrain slope for car angle
-        const slopeX = car.x + 10 - terrainOffset;
-        const slopeY = car.x - 10 - terrainOffset;
+        const slopeX = car.x + 10;
+        const slopeY = car.x - 10;
         const h1 = getTerrainHeight(slopeX);
         const h2 = getTerrainHeight(slopeY);
         const slopeAngle = Math.atan2(h1 - h2, 20);
@@ -403,25 +406,25 @@ function update() {
         car.angle += car.angularVel;
     }
     
-    // Update terrain offset (camera follows car)
-    if (car.x > CANVAS_W * 0.4) {
-        terrainOffset += car.vx;
-        car.x = CANVAS_W * 0.4;
-        generateTerrain();
-        
-        // Check for new pickups and coins
-        const nextPickupX = terrainOffset + CANVAS_W + 200;
-        if (fuelPickups.length === 0 || fuelPickups[fuelPickups.length - 1].x < nextPickupX) {
-            spawnFuelPickup(nextPickupX);
-        }
-        
-        for (let i = 0; i < 3; i++) {
-            spawnTerrainCoin(terrainOffset + CANVAS_W + 100 + i * 100);
-        }
+    // Update camera to follow car
+    cameraX = car.x - CANVAS_W * 0.3;
+    if (cameraX < 0) cameraX = 0;
+    
+    // Regenerate terrain based on camera position
+    generateTerrain();
+    
+    // Check for new pickups and coins
+    const nextPickupX = cameraX + CANVAS_W + 200;
+    if (fuelPickups.length === 0 || fuelPickups[fuelPickups.length - 1].x < nextPickupX) {
+        spawnFuelPickup(nextPickupX);
+    }
+    
+    for (let i = 0; i < 3; i++) {
+        spawnTerrainCoin(cameraX + CANVAS_W + 100 + i * 100);
     }
     
     // Update distance
-    distance = Math.floor(terrainOffset / 10);
+    distance = Math.floor(car.x / 10);
     
     // Check fuel pickup collisions
     for (let pickup of fuelPickups) {
@@ -451,9 +454,9 @@ function update() {
         }
     }
     
-    // Clean up collected items
-    fuelPickups = fuelPickups.filter(p => !p.collected && p.x > terrainOffset - 100);
-    terrainCoins = terrainCoins.filter(c => !c.collected && c.x > terrainOffset - 100);
+    // Clean up collected items and items behind camera
+    fuelPickups = fuelPickups.filter(p => !p.collected && p.x > cameraX - 100);
+    terrainCoins = terrainCoins.filter(c => !c.collected && c.x > cameraX - 100);
     
     // Check if fuel ran out
     if (fuel <= 0) {
@@ -486,7 +489,8 @@ function draw() {
     ctx.beginPath();
     ctx.moveTo(0, CANVAS_H);
     for (let point of terrain) {
-        ctx.lineTo(point.x, point.y);
+        const screenX = point.x - cameraX;
+        ctx.lineTo(screenX, point.y);
     }
     ctx.lineTo(CANVAS_W, CANVAS_H);
     ctx.closePath();
@@ -497,10 +501,11 @@ function draw() {
     ctx.lineWidth = 4;
     ctx.beginPath();
     for (let i = 0; i < terrain.length - 1; i++) {
+        const screenX = terrain[i].x - cameraX;
         if (i === 0) {
-            ctx.moveTo(terrain[i].x, terrain[i].y);
+            ctx.moveTo(screenX, terrain[i].y);
         } else {
-            ctx.lineTo(terrain[i].x, terrain[i].y);
+            ctx.lineTo(screenX, terrain[i].y);
         }
     }
     ctx.stroke();
@@ -508,25 +513,28 @@ function draw() {
     // Fuel pickups
     for (let pickup of fuelPickups) {
         if (!pickup.collected) {
-            drawFuelPickup(pickup.x, pickup.y);
+            const screenX = pickup.x - cameraX;
+            drawFuelPickup(screenX, pickup.y);
         }
     }
     
     // Coins
     for (let coin of terrainCoins) {
         if (!coin.collected) {
-            drawCoin(coin.x, coin.y);
+            const screenX = coin.x - cameraX;
+            drawCoin(screenX, coin.y);
         }
     }
     
     // Car
-    drawCar();
+    const carScreenX = car.x - cameraX;
+    drawCar(carScreenX, car.y);
 }
 
 // Draw clouds
 function drawClouds() {
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    const cloudOffset = (terrainOffset * 0.1) % CANVAS_W;
+    const cloudOffset = (cameraX * 0.1) % CANVAS_W;
     
     for (let i = 0; i < 3; i++) {
         const x = (i * 300 - cloudOffset + CANVAS_W) % CANVAS_W;
@@ -563,9 +571,9 @@ function drawCoin(x, y) {
 }
 
 // Draw car
-function drawCar() {
+function drawCar(screenX, y) {
     ctx.save();
-    ctx.translate(car.x, car.y + car.bodyHeight / 2);
+    ctx.translate(screenX, y + car.bodyHeight / 2);
     ctx.rotate(car.angle);
     
     // Car body
