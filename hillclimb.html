@@ -122,6 +122,38 @@ canvas {
 .control-btn:active {
     background: rgba(255,255,255,0.5);
 }
+#ai-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0.5rem 1rem;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: 2px solid #ffd166;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+    z-index: 5;
+}
+#ai-toggle:hover {
+    background: rgba(0,0,0,0.8);
+}
+#ai-status {
+    position: absolute;
+    top: 40px;
+    right: 10px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    z-index: 5;
+    display: none;
+}
+#ai-status.visible {
+    display: block;
+}
 </style>
 </head>
 <body>
@@ -133,13 +165,15 @@ canvas {
         <div id="fuel-bar"><div id="fuel-fill" style="width:100%"></div></div>
         <div>Coins: <span id="coins">0</span></div>
     </div>
+    <div id="ai-toggle">🤖 AI: OFF</div>
+    <div id="ai-status"></div>
     <div id="controls">
         <div class="control-btn" id="brake-btn">⬅️</div>
         <div class="control-btn" id="gas-btn">➡️</div>
     </div>
     <div id="overlay">
         <h2 id="overlay-title">Hill Climb Racing</h2>
-        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. Upgrade your car to go further.</p>
+        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. Toggle AI to watch it play!</p>
         <button id="start-btn">Start Game</button>
         <button id="shop-btn">Upgrade Shop</button>
     </div>
@@ -160,6 +194,11 @@ let distance = 0;
 let coins = 0;
 let fuel = 100;
 let maxFuel = 100;
+
+// AI state
+let aiMode = false;
+let aiDecision = '';
+let aiThinking = '';
 
 // Car state (absolute world coordinates)
 let car = {
@@ -351,9 +390,105 @@ function spawnTerrainCoin(x) {
     terrainCoins.push({ x: x, y: y, collected: false });
 }
 
+// AI Decision Making
+function aiDecide() {
+    // Check terrain slope ahead
+    const aheadX = car.x + 50;
+    const currentHeight = getTerrainHeight(car.x);
+    const aheadHeight = getTerrainHeight(aheadX);
+    const slope = (aheadHeight - currentHeight) / 50;
+    
+    // Check fuel level
+    const fuelLow = fuel < 20;
+    
+    // Check for nearby fuel pickups
+    let nearestFuelDist = Infinity;
+    for (let pickup of fuelPickups) {
+        if (!pickup.collected) {
+            const dist = pickup.x - car.x;
+            if (dist > 0 && dist < nearestFuelDist) {
+                nearestFuelDist = dist;
+            }
+        }
+    }
+    
+    // Check for nearby coins
+    let nearestCoinDist = Infinity;
+    for (let coin of terrainCoins) {
+        if (!coin.collected) {
+            const dist = coin.x - car.x;
+            if (dist > 0 && dist < nearestCoinDist) {
+                nearestCoinDist = dist;
+            }
+        }
+    }
+    
+    // AI Logic
+    if (slope > 0.3) {
+        // Steep uphill - gas hard
+        gasPressed = true;
+        brakePressed = false;
+        aiDecision = 'Gas';
+        aiThinking = 'Steep uphill ahead, need power';
+    } else if (slope < -0.3) {
+        // Steep downhill - brake to control speed
+        gasPressed = false;
+        brakePressed = true;
+        aiDecision = 'Brake';
+        aiThinking = 'Steep downhill, control speed';
+    } else if (fuelLow && nearestFuelDist < 200) {
+        // Low fuel, fuel pickup nearby - drive carefully to it
+        gasPressed = true;
+        brakePressed = false;
+        aiDecision = 'Gas';
+        aiThinking = 'Low fuel, driving to fuel pickup';
+    } else if (nearestCoinDist < 100) {
+        // Coin nearby - try to collect it
+        gasPressed = true;
+        brakePressed = false;
+        aiDecision = 'Gas';
+        aiThinking = 'Collecting coin';
+    } else if (car.angle > 0.5) {
+        // Car tilting forward - brake to prevent flip
+        gasPressed = false;
+        brakePressed = true;
+        aiDecision = 'Brake';
+        aiThinking = 'Car tilting forward, preventing flip';
+    } else if (car.angle < -0.5) {
+        // Car tilting backward - gas to prevent flip
+        gasPressed = true;
+        brakePressed = false;
+        aiDecision = 'Gas';
+        aiThinking = 'Car tilting backward, preventing flip';
+    } else {
+        // Normal driving - maintain speed
+        if (car.vx < 3) {
+            gasPressed = true;
+            brakePressed = false;
+            aiDecision = 'Gas';
+            aiThinking = 'Maintaining speed';
+        } else {
+            gasPressed = false;
+            brakePressed = false;
+            aiDecision = 'Coast';
+            aiThinking = 'Coasting at good speed';
+        }
+    }
+    
+    // Update AI status display
+    const aiStatus = document.getElementById('ai-status');
+    aiStatus.textContent = `Action: ${aiDecision}\nFuel: ${Math.floor(fuel)}%\nSpeed: ${car.vx.toFixed(1)}\nTerrain: ${slope > 0.2 ? 'Uphill' : slope < -0.2 ? 'Downhill' : 'Flat'}\nAI: ${aiThinking}`;
+    aiStatus.classList.add('visible');
+}
+
 // Update game
 function update() {
     if (!gameRunning || gameOver) return;
+    
+    // AI decision making
+    if (aiMode) {
+        aiDecide();
+    }
     
     // Engine force
     const enginePower = 0.15 * upgrades.engine;
@@ -638,33 +773,51 @@ function startGame() {
     gameOver = false;
 }
 
+// Toggle AI mode
+document.getElementById('ai-toggle').addEventListener('click', () => {
+    aiMode = !aiMode;
+    const btn = document.getElementById('ai-toggle');
+    if (aiMode) {
+        btn.textContent = '🤖 AI: ON';
+        btn.style.borderColor = '#4CAF50';
+    } else {
+        btn.textContent = '🤖 AI: OFF';
+        btn.style.borderColor = '#ffd166';
+        document.getElementById('ai-status').classList.remove('visible');
+    }
+});
+
 // Input handling
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = true;
-    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = true;
+    if (!aiMode) {
+        if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = true;
+    }
 });
 
 document.addEventListener('keyup', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = false;
-    if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = false;
+    if (!aiMode) {
+        if (e.key === 'ArrowRight' || e.key === 'd') gasPressed = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a') brakePressed = false;
+    }
 });
 
 // Touch controls
 document.getElementById('gas-btn').addEventListener('touchstart', (e) => {
     e.preventDefault();
-    gasPressed = true;
+    if (!aiMode) gasPressed = true;
 });
 document.getElementById('gas-btn').addEventListener('touchend', (e) => {
     e.preventDefault();
-    gasPressed = false;
+    if (!aiMode) gasPressed = false;
 });
 document.getElementById('brake-btn').addEventListener('touchstart', (e) => {
     e.preventDefault();
-    brakePressed = true;
+    if (!aiMode) brakePressed = true;
 });
 document.getElementById('brake-btn').addEventListener('touchend', (e) => {
     e.preventDefault();
-    brakePressed = false;
+    if (!aiMode) brakePressed = false;
 });
 
 // Button handlers
