@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tower Defense</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            padding: 1rem;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            color: #00ff88;
+        }
+        .stats {
+            display: flex;
+            gap: 1rem;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .stat {
+            background: #1a1a2e;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            border: 1px solid #2a2a4a;
+        }
+        .stat span { color: #ffd166; font-weight: bold; }
+        canvas {
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            background: #1a1a2e;
+        }
+        .tower-bar {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+        .tower-btn {
+            background: #1a1a2e;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            color: #eee;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+        .tower-btn:hover { border-color: #00ff88; }
+        .tower-btn.selected { border-color: #ffd166; background: #2a2a1a; }
+        .tower-btn .cost { color: #ffd166; font-weight: bold; }
+        .info {
+            padding: 0.5rem;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏰 Tower Defense</h1>
+    </div>
+    <div class="stats">
+        <div class="stat">Wave: <span id="wave">1</span></div>
+        <div class="stat">Lives: <span id="lives">20</span></div>
+        <div class="stat">Gold: <span id="gold">100</span></div>
+        <div class="stat">Score: <span id="score">0</span></div>
+    </div>
+    <canvas id="game" width="600" height="400"></canvas>
+    <div class="tower-bar">
+        <button class="tower-btn selected" data-type="basic">
+            🎯 Basic<br><span class="cost">$25</span>
+        </button>
+        <button class="tower-btn" data-type="fast">
+            ⚡ Rapid<br><span class="cost">$50</span>
+        </button>
+        <button class="tower-btn" data-type="heavy">
+            💥 Heavy<br><span class="cost">$75</span>
+        </button>
+        <button class="tower-btn" data-type="sniper">
+            🔭 Sniper<br><span class="cost">$100</span>
+        </button>
+    </div>
+    <div class="info">Click on the path to place towers. Enemies follow the path from left to right.</div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Game state
+        let wave = 1;
+        let lives = 20;
+        let gold = 100;
+        let score = 0;
+        let selectedTower = 'basic';
+        let enemies = [];
+        let towers = [];
+        let projectiles = [];
+        let particles = [];
+        let waveActive = false;
+        let enemiesSpawned = 0;
+        let enemiesToSpawn = 5;
+        let spawnTimer = 0;
+        let gameOver = false;
+
+        // Path definition (waypoints)
+        const path = [
+            {x: 0, y: 100},
+            {x: 150, y: 100},
+            {x: 150, y: 250},
+            {x: 350, y: 250},
+            {x: 350, y: 100},
+            {x: 500, y: 100},
+            {x: 500, y: 300},
+            {x: 600, y: 300}
+        ];
+
+        // Tower definitions
+        const towerDefs = {
+            basic: { cost: 25, range: 80, damage: 10, fireRate: 1000, color: '#00ff88', projectileColor: '#00ff88' },
+            fast: { cost: 50, range: 60, damage: 5, fireRate: 300, color: '#00b4d8', projectileColor: '#00b4d8' },
+            heavy: { cost: 75, range: 100, damage: 25, fireRate: 1500, color: '#ff6b6b', projectileColor: '#ff6b6b' },
+            sniper: { cost: 100, range: 200, damage: 50, fireRate: 2000, color: '#ffd166', projectileColor: '#ffd166' }
+        };
+
+        // Enemy definitions
+        const enemyDefs = [
+            { hp: 30, speed: 1, reward: 5, color: '#ff6b6b', size: 10 },
+            { hp: 60, speed: 0.8, reward: 10, color: '#ffd166', size: 12 },
+            { hp: 150, speed: 0.5, reward: 20, color: '#ff8a65', size: 15 },
+            { hp: 300, speed: 0.3, reward: 50, color: '#e040fb', size: 18 }
+        ];
+
+        // UI updates
+        function updateUI() {
+            document.getElementById('wave').textContent = wave;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('gold').textContent = gold;
+            document.getElementById('score').textContent = score;
+        }
+
+        // Draw path
+        function drawPath() {
+            ctx.strokeStyle = '#3a3a5a';
+            ctx.lineWidth = 30;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(path[0].x, path[0].y);
+            for (let i = 1; i < path.length; i++) {
+                ctx.lineTo(path[i].x, path[i].y);
+            }
+            ctx.stroke();
+
+            // Path border
+            ctx.strokeStyle = '#4a4a6a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(path[0].x, path[0].y);
+            for (let i = 1; i < path.length; i++) {
+                ctx.lineTo(path[i].x, path[i].y);
+            }
+            ctx.stroke();
+        }
+
+        // Spawn enemy
+        function spawnEnemy() {
+            const defIndex = Math.min(wave - 1, enemyDefs.length - 1);
+            const def = enemyDefs[defIndex];
+            // Mix in harder enemies as waves progress
+            const mixedIndex = wave > 3 ? Math.floor(Math.random() * Math.min(wave, enemyDefs.length)) : defIndex;
+            const mixedDef = enemyDefs[mixedIndex];
+            enemies.push({
+                x: path[0].x,
+                y: path[0].y,
+                pathIndex: 0,
+                hp: mixedDef.hp + (wave - 1) * 10,
+                maxHp: mixedDef.hp + (wave - 1) * 10,
+                speed: mixedDef.speed,
+                reward: mixedDef.reward,
+                color: mixedDef.color,
+                size: mixedDef.size
+            });
+            enemiesSpawned++;
+        }
+
+        // Update enemies
+        function updateEnemies(dt) {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                const target = path[e.pathIndex + 1];
+                if (!target) {
+                    // Reached end
+                    lives--;
+                    enemies.splice(i, 1);
+                    continue;
+                }
+                const dx = target.x - e.x;
+                const dy = target.y - e.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < e.speed) {
+                    e.x = target.x;
+                    e.y = target.y;
+                    e.pathIndex++;
+                } else {
+                    e.x += (dx / dist) * e.speed;
+                    e.y += (dy / dist) * e.speed;
+                }
+            }
+        }
+
+        // Draw enemies
+        function drawEnemies() {
+            for (const e of enemies) {
+                // Enemy body
+                ctx.fillStyle = e.color;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Health bar
+                const hpRatio = e.hp / e.maxHp;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(e.x - 10, e.y - e.size - 8, 20, 4);
+                ctx.fillStyle = hpRatio > 0.5 ? '#00ff88' : hpRatio > 0.25 ? '#ffd166' : '#ff6b6b';
+                ctx.fillRect(e.x - 10, e.y - e.size - 8, 20 * hpRatio, 4);
+            }
+        }
+
+        // Update towers
+        function updateTowers(dt) {
+            for (const t of towers) {
+                t.cooldown -= dt;
+                if (t.cooldown <= 0) {
+                    // Find target
+                    let target = null;
+                    let minDist = Infinity;
+                    for (const e of enemies) {
+                        const dx = e.x - t.x;
+                        const dy = e.y - t.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist <= t.range && dist < minDist) {
+                            target = e;
+                            minDist = dist;
+                        }
+                    }
+                    if (target) {
+                        // Fire projectile
+                        projectiles.push({
+                            x: t.x,
+                            y: t.y,
+                            target: target,
+                            speed: 5,
+                            damage: t.damage,
+                            color: t.projectileColor
+                        });
+                        t.cooldown = t.fireRate;
+                    }
+                }
+            }
+        }
+
+        // Draw towers
+        function drawTowers() {
+            for (const t of towers) {
+                // Range indicator (subtle)
+                ctx.fillStyle = 'rgba(255,255,255,0.03)';
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Tower base
+                ctx.fillStyle = '#2a2a4a';
+                ctx.fillRect(t.x - 12, t.y - 12, 24, 24);
+
+                // Tower top
+                ctx.fillStyle = t.color;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Update projectiles
+        function updateProjectiles(dt) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                if (!enemies.includes(p.target)) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+                const dx = p.target.x - p.x;
+                const dy = p.target.y - p.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < p.speed) {
+                    // Hit
+                    p.target.hp -= p.damage;
+                    if (p.target.hp <= 0) {
+                        // Enemy killed
+                        gold += p.target.reward;
+                        score += p.target.reward * 10;
+                        // Particles
+                        for (let j = 0; j < 5; j++) {
+                            particles.push({
+                                x: p.target.x,
+                                y: p.target.y,
+                                vx: (Math.random() - 0.5) * 4,
+                                vy: (Math.random() - 0.5) * 4,
+                                life: 30,
+                                color: p.target.color
+                            });
+                        }
+                    }
+                    projectiles.splice(i, 1);
+                } else {
+                    p.x += (dx / dist) * p.speed;
+                    p.y += (dy / dist) * p.speed;
+                }
+            }
+        }
+
+        // Draw projectiles
+        function drawProjectiles() {
+            for (const p of projectiles) {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Draw particles
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Check if point is on path
+        function isOnPath(x, y) {
+            for (let i = 0; i < path.length - 1; i++) {
+                const p1 = path[i];
+                const p2 = path[i + 1];
+                // Check distance to line segment
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                const t = Math.max(0, Math.min(1, ((x - p1.x) * dx + (y - p1.y) * dy) / (len * len)));
+                const closestX = p1.x + t * dx;
+                const closestY = p1.y + t * dy;
+                const distX = x - closestX;
+                const distY = y - closestY;
+                if (Math.sqrt(distX * distX + distY * distY) < 15) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Check if point is too close to another tower
+        function isTooClose(x, y) {
+            for (const t of towers) {
+                const dx = t.x - x;
+                const dy = t.y - y;
+                if (Math.sqrt(dx * dx + dy * dy) < 24) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Place tower
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (W / rect.width);
+            const y = (e.clientY - rect.top) * (H / rect.height);
+
+            if (isOnPath(x, y) || isTooClose(x, y)) return;
+
+            const def = towerDefs[selectedTower];
+            if (gold >= def.cost) {
+                gold -= def.cost;
+                towers.push({
+                    x: x,
+                    y: y,
+                    range: def.range,
+                    damage: def.damage,
+                    fireRate: def.fireRate,
+                    cooldown: 0,
+                    color: def.color,
+                    projectileColor: def.projectileColor
+                });
+                updateUI();
+            }
+        });
+
+        // Tower selection
+        document.querySelectorAll('.tower-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tower-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedTower = btn.dataset.type;
+            });
+        });
+
+        // Start new wave
+        function startWave() {
+            waveActive = true;
+            enemiesSpawned = 0;
+            enemiesToSpawn = 5 + wave * 2;
+            spawnTimer = 0;
+        }
+
+        // Main game loop
+        let lastTime = 0;
+        function gameLoop(time) {
+            const dt = time - lastTime;
+            lastTime = time;
+
+            if (!gameOver) {
+                // Spawn enemies
+                if (waveActive) {
+                    spawnTimer += dt;
+                    if (spawnTimer > 1000 && enemiesSpawned < enemiesToSpawn) {
+                        spawnEnemy();
+                        spawnTimer = 0;
+                    }
+                    // Wave complete?
+                    if (enemiesSpawned >= enemiesToSpawn && enemies.length === 0) {
+                        waveActive = false;
+                        wave++;
+                        gold += 20 + wave * 5;
+                        score += 100;
+                        updateUI();
+                        // Auto-start next wave after delay
+                        setTimeout(startWave, 2000);
+                    }
+                }
+
+                // Update
+                updateEnemies(dt);
+                updateTowers(dt);
+                updateProjectiles(dt);
+                updateParticles();
+
+                // Check game over
+                if (lives <= 0) {
+                    gameOver = true;
+                }
+            }
+
+            // Draw
+            ctx.clearRect(0, 0, W, H);
+            drawPath();
+            drawTowers();
+            drawEnemies();
+            drawProjectiles();
+            drawParticles();
+
+            // Wave info
+            if (!waveActive && !gameOver) {
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Wave ' + wave + ' starting...', W / 2, H / 2);
+            }
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = '30px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', W / 2, H / 2 - 20);
+                ctx.fillStyle = '#fff';
+                ctx.font = '16px sans-serif';
+                ctx.fillText('Score: ' + score + ' | Wave: ' + wave, W / 2, H / 2 + 20);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start first wave
+        startWave();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

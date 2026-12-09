@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Rhythm Tap</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0f0f23;
+            color: #eee;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            padding: 1rem;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            color: #ff6b6b;
+        }
+        .stats {
+            display: flex;
+            gap: 1rem;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .stat {
+            background: #1a1a2e;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            border: 1px solid #2a2a4a;
+        }
+        .stat span { color: #ffd166; font-weight: bold; }
+        canvas {
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            background: #1a1a2e;
+        }
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+        .btn {
+            background: #1a1a2e;
+            border: 2px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            color: #eee;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+        .btn:hover { border-color: #ff6b6b; }
+        .btn.active { border-color: #ffd166; background: #2a2a1a; }
+        .info {
+            padding: 0.5rem;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎵 Rhythm Tap</h1>
+    </div>
+    <div class="stats">
+        <div class="stat">Score: <span id="score">0</span></div>
+        <div class="stat">Combo: <span id="combo">0</span></div>
+        <div class="stat">Perfect: <span id="perfect">0</span></div>
+        <div class="stat">Good: <span id="good">0</span></div>
+        <div class="stat">Miss: <span id="miss">0</span></div>
+    </div>
+    <canvas id="game" width="400" height="600"></canvas>
+    <div class="controls">
+        <button class="btn active" data-speed="slow">Slow</button>
+        <button class="btn" data-speed="normal">Normal</button>
+        <button class="btn" data-speed="fast">Fast</button>
+    </div>
+    <div class="info">Press SPACE or click when notes reach the target line. Timing matters!</div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Game state
+        let score = 0;
+        let combo = 0;
+        let perfect = 0;
+        let good = 0;
+        let miss = 0;
+        let notes = [];
+        let particles = [];
+        let speed = 'slow';
+        let lastTime = 0;
+        let spawnTimer = 0;
+        let beatTimer = 0;
+        let beatInterval = 600; // ms between beats
+        let bgPulse = 0;
+
+        // Target line position
+        const TARGET_Y = H - 100;
+
+        // Note colors
+        const NOTE_COLORS = ['#ff6b6b', '#ffd166', '#00ff88', '#00b4d8', '#e040fb'];
+
+        // UI updates
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('combo').textContent = combo;
+            document.getElementById('perfect').textContent = perfect;
+            document.getElementById('good').textContent = good;
+            document.getElementById('miss').textContent = miss;
+        }
+
+        // Speed settings
+        document.querySelectorAll('.btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                speed = btn.dataset.speed;
+                if (speed === 'slow') {
+                    beatInterval = 800;
+                } else if (speed === 'normal') {
+                    beatInterval = 500;
+                } else {
+                    beatInterval = 300;
+                }
+            });
+        });
+
+        // Spawn note
+        function spawnNote() {
+            const lane = Math.floor(Math.random() * 4);
+            const x = 50 + lane * 90;
+            notes.push({
+                x: x,
+                y: -30,
+                lane: lane,
+                color: NOTE_COLORS[lane],
+                hit: false,
+                missed: false
+            });
+        }
+
+        // Check for hits
+        function checkHits() {
+            for (const note of notes) {
+                if (note.hit || note.missed) continue;
+                const dist = Math.abs(note.y - TARGET_Y);
+                if (dist < 15) {
+                    // Perfect
+                    note.hit = true;
+                    combo++;
+                    perfect++;
+                    score += 100 * combo;
+                    spawnParticles(note.x, TARGET_Y, note.color);
+                } else if (dist < 30) {
+                    // Good
+                    note.hit = true;
+                    combo++;
+                    good++;
+                    score += 50 * combo;
+                    spawnParticles(note.x, TARGET_Y, note.color);
+                } else if (note.y > TARGET_Y + 40) {
+                    // Miss
+                    note.missed = true;
+                    combo = 0;
+                    miss++;
+                }
+            }
+        }
+
+        // Spawn particles
+        function spawnParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 30,
+                    color: color
+                });
+            }
+        }
+
+        // Update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Draw particles
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Draw lanes
+        function drawLanes() {
+            for (let i = 0; i < 4; i++) {
+                const x = 50 + i * 90;
+                // Lane line
+                ctx.strokeStyle = '#2a2a4a';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+
+                // Target circle
+                ctx.strokeStyle = NOTE_COLORS[i];
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, TARGET_Y, 20, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // Draw notes
+        function drawNotes() {
+            for (const note of notes) {
+                if (note.hit) continue;
+                ctx.fillStyle = note.color;
+                ctx.beginPath();
+                ctx.arc(note.x, note.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Glow effect
+                ctx.fillStyle = note.color;
+                ctx.globalAlpha = 0.3;
+                ctx.beginPath();
+                ctx.arc(note.x, note.y, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Handle input
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (W / rect.width);
+            const y = (e.clientY - rect.top) * (H / rect.height);
+
+            // Find closest note to target line
+            let closest = null;
+            let closestDist = Infinity;
+            for (const note of notes) {
+                if (note.hit || note.missed) continue;
+                const dist = Math.abs(note.y - TARGET_Y);
+                if (dist < closestDist) {
+                    closest = note;
+                    closestDist = dist;
+                }
+            }
+
+            if (closest && closestDist < 40) {
+                if (closestDist < 15) {
+                    closest.hit = true;
+                    combo++;
+                    perfect++;
+                    score += 100 * combo;
+                    spawnParticles(closest.x, TARGET_Y, closest.color);
+                } else {
+                    closest.hit = true;
+                    combo++;
+                    good++;
+                    score += 50 * combo;
+                    spawnParticles(closest.x, TARGET_Y, closest.color);
+                }
+            } else {
+                combo = 0;
+                miss++;
+            }
+            updateUI();
+        });
+
+        // Keyboard input
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                // Same as click
+                let closest = null;
+                let closestDist = Infinity;
+                for (const note of notes) {
+                    if (note.hit || note.missed) continue;
+                    const dist = Math.abs(note.y - TARGET_Y);
+                    if (dist < closestDist) {
+                        closest = note;
+                        closestDist = dist;
+                    }
+                }
+
+                if (closest && closestDist < 40) {
+                    if (closestDist < 15) {
+                        closest.hit = true;
+                        combo++;
+                        perfect++;
+                        score += 100 * combo;
+                        spawnParticles(closest.x, TARGET_Y, closest.color);
+                    } else {
+                        closest.hit = true;
+                        combo++;
+                        good++;
+                        score += 50 * combo;
+                        spawnParticles(closest.x, TARGET_Y, closest.color);
+                    }
+                } else {
+                    combo = 0;
+                    miss++;
+                }
+                updateUI();
+            }
+        });
+
+        // Main game loop
+        function gameLoop(time) {
+            const dt = time - lastTime;
+            lastTime = time;
+
+            // Beat timer
+            beatTimer += dt;
+            bgPulse = Math.sin(beatTimer / 100) * 0.1 + 0.9;
+
+            // Spawn notes on beat
+            spawnTimer += dt;
+            if (spawnTimer > beatInterval) {
+                spawnNote();
+                spawnTimer = 0;
+            }
+
+            // Update notes
+            const noteSpeed = speed === 'slow' ? 2 : speed === 'normal' ? 3 : 5;
+            for (let i = notes.length - 1; i >= 0; i--) {
+                notes[i].y += noteSpeed;
+                if (notes[i].y > H + 30) {
+                    notes.splice(i, 1);
+                }
+            }
+
+            checkHits();
+            updateParticles();
+
+            // Draw
+            ctx.clearRect(0, 0, W, H);
+
+            // Background with pulse
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, W, H);
+
+            // Beat pulse effect
+            ctx.fillStyle = 'rgba(255, 107, 107, 0.05)';
+            ctx.fillRect(0, 0, W, H);
+
+            drawLanes();
+            drawNotes();
+            drawParticles();
+
+            // Combo display
+            if (combo > 1) {
+                ctx.fillStyle = '#ffd166';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(combo + 'x COMBO', W / 2, 50);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
