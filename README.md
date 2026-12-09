@@ -1,6 +1,6 @@
 # 🎮 Game Hub
 
-**15 browser games — no downloads, no installs, no ads.**
+**16 browser games — no downloads, no installs, no ads.**
 
 Play now: https://nitroinhidro.github.io/games-repo/
 
@@ -23,6 +23,7 @@ Play now: https://nitroinhidro.github.io/games-repo/
 | 🧱 Breakout | Smash the bricks with a bouncing ball |
 | 🟦 Tetris | Stack falling blocks, clear lines |
 | 📝 Wordle | Guess the 5-letter word in 6 tries |
+| 🚗 Hill Climb Racing | Drive up hills, don't crash! |
 
 ### Multiplayer
 
