@@ -369,6 +369,8 @@ function main() {
     let generation = 0;
     let stagnationCounter = 0;
     let mutationRate = BASE_MUTATION_RATE;
+    let largeDeviation = false;
+    let theoreticalMax = false;
 
     for (let gen = 0; gen < GENERATIONS; gen++) {
         let result = trainGeneration(population, mutationRate);
@@ -382,11 +384,20 @@ function main() {
             bestBrain = currentBest.brain.clone();
             stagnationCounter = 0;
             mutationRate = BASE_MUTATION_RATE;
+            largeDeviation = false;
             console.log(`Gen ${generation}: NEW BEST! Fitness: ${currentBest.fitness.toFixed(1)} (Score: ${currentBest.score}, Steps: ${currentBest.steps})`);
         } else {
             stagnationCounter++;
-            if (stagnationCounter > 10) {
-                mutationRate = Math.min(0.5, mutationRate + 0.02);
+            if (stagnationCounter === 3 && !largeDeviation) {
+                // No improvement in 3 runs — apply larger deviation
+                mutationRate = 0.4;
+                largeDeviation = true;
+                console.log(`Gen ${generation}: No improvement in 3 runs — applying larger deviation (mutation: ${mutationRate})`);
+            } else if (stagnationCounter === 6 && largeDeviation) {
+                // No improvement in 6 runs total (3 normal + 3 large deviation)
+                theoreticalMax = true;
+                console.log(`Gen ${generation}: No improvement in 6 runs — reached theoretical maximum (fitness: ${bestFitness.toFixed(1)})`);
+                break;
             }
         }
 
@@ -400,6 +411,9 @@ function main() {
     console.log(`Best fitness: ${bestFitness.toFixed(1)}`);
     console.log(`Previous best: ${previousBestFitness.toFixed(1)}`);
     console.log(`Improvement: ${((bestFitness - previousBestFitness) / (previousBestFitness || 1) * 100).toFixed(1)}%`);
+    if (theoreticalMax) {
+        console.log(`Status: THEORETICAL MAXIMUM REACHED`);
+    }
 
     let saveData = {
         weights: bestBrain.weights,

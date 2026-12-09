@@ -37,7 +37,7 @@
   "bias": 0.7361099389059504,
   "inputSize": 9,
   "outputSize": 3,
-  "generation": 50,
+  "generation": 6,
   "bestFitness": 151,
-  "trainedAt": "2026-12-09T02:59:17.016Z"
+  "trainedAt": "2026-12-09T07:06:19.516Z"
 }
