@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doodle Jump</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: 'Courier New', monospace;
+  color: #fff;
+}
+#game-container {
+  position: relative;
+  border: 4px solid #0f3460;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(15, 52, 96, 0.5);
+}
+canvas { display: block; }
+#hud {
+  padding: 10px 20px;
+  background: #0f3460;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+}
+#message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.85);
+  padding: 30px 40px;
+  border-radius: 12px;
+  text-align: center;
+  display: none;
+  z-index: 10;
+}
+#message h2 { font-size: 32px; margin-bottom: 15px; color: #e94560; }
+#message p { font-size: 16px; margin-bottom: 10px; }
+#message button {
+  margin-top: 15px;
+  padding: 12px 30px;
+  font-size: 18px;
+  background: #e94560;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: bold;
+}
+#message button:hover { background: #ff6b6b; }
+#controls {
+  margin-top: 15px;
+  text-align: center;
+  color: #aaa;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+<div id="hud">Score: <span id="score">0</span></div>
+<div id="game-container">
+  <canvas id="game" width="320" height="480"></canvas>
+  <div id="message">
+    <h2 id="msg-title"></h2>
+    <p id="msg-text"></p>
+    <button id="msg-btn">Start</button>
+  </div>
+</div>
+<div id="controls">← → or A/D to move • Auto-jumps on platforms</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+let score = 0;
+let bestScore = 0;
+let gameState = 'start';
+
+const player = {
+  x: W / 2,
+  y: H - 100,
+  w: 30,
+  h: 30,
+  vx: 0,
+  vy: 0,
+  jumpPower: -10,
+  onGround: false
+};
+
+let platforms = [];
+let springs = [];
+let enemies = [];
+let particles = [];
+let cameraY = 0;
+let gravity = 0.3;
+
+function initGame() {
+  score = 0;
+  cameraY = 0;
+  player.x = W / 2;
+  player.y = H - 100;
+  player.vx = 0;
+  player.vy = 0;
+  platforms = [];
+  springs = [];
+  enemies = [];
+  particles = [];
+  
+  // Starting platform
+  platforms.push({ x: W/2 - 40, y: H - 50, w: 80, h: 15, type: 'normal' });
+  
+  // Generate initial platforms
+  let y = H - 100;
+  while (y > -50) {
+    y -= 60 + Math.random() * 40;
+    generatePlatform(y);
+  }
+}
+
+function generatePlatform(y) {
+  const w = 60 + Math.random() * 40;
+  const x = Math.random() * (W - w);
+  const type = Math.random() < 0.1 ? 'moving' : 'normal';
+  platforms.push({
+    x: x,
+    y: y,
+    w: w,
+    h: 15,
+    type: type,
+    vx: type === 'moving' ? (Math.random() < 0.5 ? -1 : 1) : 0
+  });
+  
+  // Add spring occasionally
+  if (Math.random() < 0.08) {
+    springs.push({
+      x: x + w/2 - 8,
+      y: y - 10,
+      w: 16,
+      h: 10
+    });
+  }
+  
+  // Add enemy occasionally at higher scores
+  if (score > 500 && Math.random() < 0.05) {
+    enemies.push({
+      x: Math.random() * (W - 30),
+      y: y - 30,
+      w: 30,
+      h: 30,
+      vx: Math.random() < 0.5 ? -1.5 : 1.5
+    });
+  }
+}
+
+function update() {
+  if (gameState !== 'playing') return;
+  
+  // Player physics
+  player.vy += gravity;
+  player.x += player.vx;
+  player.y += player.vy;
+  
+  // Wrap around edges
+  if (player.x < -player.w) player.x = W;
+  if (player.x > W) player.x = -player.w;
+  
+  // Platform collision (only when falling)
+  if (player.vy > 0) {
+    for (let p of platforms) {
+      if (player.x + player.w > p.x && player.x < p.x + p.w &&
+          player.y + player.h > p.y && player.y + player.h < p.y + p.h + 10) {
+        player.vy = player.jumpPower;
+        player.y = p.y - player.h;
+        addParticles(player.x + player.w/2, player.y + player.h, '#2ecc71');
+        
+        // Check for spring
+        for (let s of springs) {
+          if (s.x > p.x && s.x < p.x + p.w &&
+              player.x + player.w > s.x && player.x < s.x + s.w) {
+            player.vy = -15;
+            addParticles(s.x + s.w/2, s.y, '#f39c12');
+          }
+        }
+      }
+    }
+  }
+  
+  // Update moving platforms
+  for (let p of platforms) {
+    if (p.type === 'moving') {
+      p.x += p.vx;
+      if (p.x < 0 || p.x + p.w > W) p.vx *= -1;
+    }
+  }
+  
+  // Update enemies
+  for (let e of enemies) {
+    e.x += e.vx;
+    if (e.x < 0 || e.x + e.w > W) e.vx *= -1;
+    
+    // Collision with player
+    if (player.x + player.w > e.x && player.x < e.x + e.w &&
+        player.y + player.h > e.y && player.y < e.y + e.h) {
+      gameOver();
+      return;
+    }
+  }
+  
+  // Camera follow
+  if (player.y < H / 3) {
+    const diff = H / 3 - player.y;
+    cameraY += diff;
+    player.y += diff;
+    
+    // Move platforms down
+    for (let p of platforms) p.y += diff;
+    for (let s of springs) s.y += diff;
+    for (let e of enemies) e.y += diff;
+    
+    // Remove off-screen platforms
+    platforms = platforms.filter(p => p.y < H + 50);
+    springs = springs.filter(s => s.y < H + 50);
+    enemies = enemies.filter(e => e.y < H + 50);
+    
+    // Generate new platforms
+    const highest = Math.min(...platforms.map(p => p.y));
+    if (highest > -50) {
+      generatePlatform(highest - 60 - Math.random() * 40);
+    }
+  }
+  
+  // Score
+  score = Math.floor(cameraY / 10);
+  
+  // Fall death
+  if (player.y > H + 50) {
+    gameOver();
+  }
+  
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.1;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function addParticles(x, y, color) {
+  for (let i = 0; i < 8; i++) {
+    particles.push({
+      x: x, y: y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: (Math.random() - 0.5) * 3,
+      life: 20,
+      color: color
+    });
+  }
+}
+
+function gameOver() {
+  gameState = 'gameover';
+  if (score > bestScore) bestScore = score;
+  showMessage('Game Over', 'Score: ' + score + ' (Best: ' + bestScore + ')', 'Play Again');
+}
+
+function draw() {
+  // Background
+  ctx.fillStyle = '#f5f6fa';
+  ctx.fillRect(0, 0, W, H);
+  
+  // Grid lines (doodle style)
+  ctx.strokeStyle = '#dfe4ea';
+  ctx.lineWidth = 1;
+  for (let y = 0; y < H; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  
+  // Draw platforms
+  for (let p of platforms) {
+    if (p.type === 'moving') {
+      ctx.fillStyle = '#e17055';
+    } else {
+      ctx.fillStyle = '#2ecc71';
+    }
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    // Top highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(p.x, p.y, p.w, 3);
+  }
+  
+  // Draw springs
+  for (let s of springs) {
+    ctx.fillStyle = '#f39c12';
+    ctx.fillRect(s.x, s.y, s.w, s.h);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(s.x + 3, s.y + 3, s.w - 6, 3);
+  }
+  
+  // Draw enemies
+  for (let e of enemies) {
+    ctx.fillStyle = '#e94560';
+    ctx.beginPath();
+    ctx.arc(e.x + e.w/2, e.y + e.h/2, e.w/2, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(e.x + 8, e.y + 10, 4, 0, Math.PI * 2);
+    ctx.arc(e.x + 22, e.y + 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(e.x + 8, e.y + 10, 2, 0, Math.PI * 2);
+    ctx.arc(e.x + 22, e.y + 10, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  // Draw player
+  ctx.fillStyle = '#0984e3';
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  // Eyes
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(player.x + 8, player.y + 10, 5, 0, Math.PI * 2);
+  ctx.arc(player.x + 22, player.y + 10, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(player.x + 8, player.y + 10, 2.5, 0, Math.PI * 2);
+  ctx.arc(player.x + 22, player.y + 10, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Smile
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(player.x + 15, player.y + 18, 6, 0, Math.PI);
+  ctx.stroke();
+  
+  // Draw particles
+  for (let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = p.life / 20;
+    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+  
+  // Score
+  document.getElementById('score').textContent = score;
+}
+
+function showMessage(title, text, btnText) {
+  const msg = document.getElementById('message');
+  document.getElementById('msg-title').textContent = title;
+  document.getElementById('msg-text').textContent = text;
+  document.getElementById('msg-btn').textContent = btnText;
+  msg.style.display = 'block';
+}
+
+function hideMessage() {
+  document.getElementById('message').style.display = 'none';
+}
+
+document.getElementById('msg-btn').addEventListener('click', () => {
+  hideMessage();
+  initGame();
+  gameState = 'playing';
+});
+
+let keys = {};
+document.addEventListener('keydown', (e) => {
+  keys[e.key] = true;
+  if (e.key === ' ' && gameState !== 'playing') {
+    initGame();
+    gameState = 'playing';
+  }
+});
+document.addEventListener('keyup', (e) => {
+  keys[e.key] = false;
+});
+
+function handleInput() {
+  if (gameState !== 'playing') return;
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+    player.vx = -4;
+  } else if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+    player.vx = 4;
+  } else {
+    player.vx *= 0.9;
+  }
+}
+
+function gameLoop() {
+  handleInput();
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+showMessage('Doodle Jump', 'Jump on platforms to climb as high as you can!', 'Start Game');
+initGame();
+gameLoop();
+</script>
+</body>
+</html>
