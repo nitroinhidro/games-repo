@@ -23,7 +23,7 @@ Play now: https://nitroinhidro.github.io/games-repo/
 | 🧱 Breakout | Smash the bricks with a bouncing ball |
 | 🟦 Tetris | Stack falling blocks, clear lines |
 | 📝 Wordle | Guess the 5-letter word in 6 tries |
-| 🚗 Hill Climb Racing | Drive up hills, don't crash! |
+| 🚗 Hill Climb Racing | Clear 5 stages, collect coins, buy upgrades in the shop |
 | 💎 Gem Swap | Match-3 puzzle — swap gems to clear lines |
 | 🌀 Maze Dash | Race through random mazes, collect crystals |
 | 💥 Bullet Hell | Dodge thousands of bullets, survive the storm |
