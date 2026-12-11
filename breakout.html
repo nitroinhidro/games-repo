@@ -81,6 +81,7 @@
         <h2 id="overlayTitle"></h2>
         <p id="overlayMsg" style="color:#aaa;margin-bottom:1rem;"></p>
         <button class="btn" onclick="resetGame()">Play Again</button>
+<button class="btn" id="ai-btn" style="margin-top:8px;">🤖 AI Play</button>
     </div>
 
     <script>
@@ -239,6 +240,55 @@ highScore=parseInt(localStorage.getItem('breakout_high'))||0;
     }, { passive: false });
 
     resetGame();
-    </script>
+    
+
+// AI Brain (embedded, gen 12, fitness 1050)
+class BreakoutBrain {
+    constructor() {
+        this.weights = [[-1.2427721006755201, -0.44039086344623857, -0.30561433885059236, -0.017109412626957976], [-0.320616540827644, 0.6350500126440182, 0.1893565018484653, -0.7060362017246524]];
+        this.bias = [0.7154279085876485, -0.1242261015110071];
+    }
+    decide(ballX, ballY, ballDX, ballDY) {
+        let outputs = [];
+        let inputs = [ballX, ballY, ballDX, ballDY];
+        for (let i = 0; i < 2; i++) {
+            let sum = this.bias[i];
+            for (let j = 0; j < inputs.length; j++) {
+                sum += this.weights[i][j] * inputs[j];
+            }
+            outputs.push(sum);
+        }
+        let max = Math.max(...outputs);
+        let exps = outputs.map(o => Math.exp(o - max));
+        let sum = exps.reduce((a, b) => a + b, 0);
+        let probs = exps.map(e => e / sum);
+        let rand = Math.random();
+        if (rand < probs[0]) return 'left';
+        else return 'right';
+    }
+}
+let aiMode = false;
+let aiBrain = new BreakoutBrain();
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        resetGame();
+    }
+});
+
+const _origGameLoop = gameLoop;
+gameLoop = function() {
+    if (aiMode && running) {
+        let decision = aiBrain.decide(ball.x, ball.y, ball.dx, ball.dy);
+        let speed = 6;
+        if (decision === 'left') paddle.x -= speed;
+        else paddle.x += speed;
+        paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+    }
+    _origGameLoop();
+};
+
+</script>
 </body>
 </html>

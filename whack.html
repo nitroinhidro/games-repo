@@ -34,6 +34,7 @@ h1{font-size:1.8rem;color:#81c784;margin-bottom:.5rem}
 <h2 id="overlay-title">Whack-a-Mole</h2>
 <p id="overlay-msg">Tap moles before they hide! 30 seconds.</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 <script>
 const board=document.getElementById('game-board');
@@ -115,6 +116,22 @@ overlay.classList.remove('hidden');
 }
 startBtn.addEventListener('click',startGame);
 initGame();
+
+// Whack AI: hit the mole instantly
+let aiMode = false;
+const _origShowMole = showMole;
+showMole = function() {
+    _origShowMole();
+    if (aiMode && active) {
+        setTimeout(() => { if (active && aiMode) whack(moleIndex); }, 50);
+    }
+};
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); }
+});
+
 </script>
 </body>
 </html>

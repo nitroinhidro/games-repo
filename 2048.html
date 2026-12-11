@@ -33,6 +33,7 @@ h1{font-size:1.8rem;color:#ffd166;margin-bottom:.3rem}
 <h2 id="overlay-title">2048</h2>
 <p id="overlay-message">Swipe to merge tiles. Reach 2048!</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 </div>
 <script>
@@ -144,6 +145,60 @@ else if(e.key==='ArrowUp')move('up');
 else if(e.key==='ArrowDown')move('down');
 });
 initGame();
+
+
+// 2048 AI: greedy with monotonicity + empty cells + max tile
+let aiMode = false;
+function eval2048(g) {
+    let empty = 0, maxTile = 0, mono = 0;
+    for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+            if (g[r][c] === 0) empty++;
+            if (g[r][c] > maxTile) maxTile = g[r][c];
+        }
+    }
+    for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 3; c++) {
+            if (g[r][c] && g[r][c+1]) {
+                let ratio = Math.max(g[r][c], g[r][c+1]) / Math.min(g[r][c], g[r][c+1]);
+                mono -= Math.log2(ratio);
+            }
+        }
+    }
+    return empty * 10 + maxTile * 2 + mono * 5;
+}
+function ai2048Move() {
+    let dirs = ['left', 'right', 'up', 'down'];
+    let bestDir = null, bestScore = -Infinity;
+    let savedScore = score;
+    for (let d of dirs) {
+        let testGrid = grid.map(r => [...r]);
+        let oldGrid = grid;
+        grid = testGrid;
+        score = 0; // suppress score mutation during eval
+        if (d === 'left') { for (let r = 0; r < 4; r++) grid[r] = slide(grid[r]); }
+        else if (d === 'right') { for (let r = 0; r < 4; r++) grid[r] = slide(grid[r].reverse()).reverse(); }
+        else if (d === 'up') { for (let c = 0; c < 4; c++) { let col = [grid[0][c],grid[1][c],grid[2][c],grid[3][c]]; col = slide(col); for (let r = 0; r < 4; r++) grid[r][c] = col[r]; } }
+        else { for (let c = 0; c < 4; c++) { let col = [grid[3][c],grid[2][c],grid[1][c],grid[0][c]]; col = slide(col); for (let r = 0; r < 4; r++) grid[r][c] = col[3-r]; } }
+        let s = eval2048(grid);
+        if (s > bestScore) { bestScore = s; bestDir = d; }
+        grid = oldGrid;
+    }
+    score = savedScore;
+    return bestDir;
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); aiLoop(); }
+});
+function aiLoop() {
+    if (!aiMode || gameOver || gameWon) return;
+    let dir = ai2048Move();
+    if (dir) move(dir);
+    setTimeout(aiLoop, 100);
+}
+
 </script>
 </body>
 </html>

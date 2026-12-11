@@ -33,6 +33,7 @@ h1{font-size:1.8rem;color:#ce93d8;margin-bottom:.5rem}
 <h2 id="overlay-title">Memory Match</h2>
 <p id="overlay-msg">Find all matching pairs!</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 <script>
 const emojis=['🍎','🍊','🍋','🍇','🍉','🍓','🫐','🍑'];
@@ -120,6 +121,56 @@ overlay.classList.add('hidden');
 initGame();
 });
 initGame();
+
+// Memory AI: remember seen cards, flip known pairs
+let aiMode = false;
+let aiSeen = {}; // index -> emoji
+function memoryAI() {
+    if (!aiMode || gameWon || !canFlip) return;
+    // First: try to complete a known pair
+    let known = {};
+    for (let [idx, emoji] of Object.entries(aiSeen)) {
+        let card = board.children[idx];
+        if (card.classList.contains('matched') || card.classList.contains('flipped')) continue;
+        if (!known[emoji]) known[emoji] = [];
+        known[emoji].push(parseInt(idx));
+    }
+    for (let [emoji, idxs] of Object.entries(known)) {
+        if (idxs.length >= 2) {
+            flipCard(idxs[0]);
+            setTimeout(() => flipCard(idxs[1]), 600);
+            return;
+        }
+    }
+    // Otherwise: flip an unknown card
+    let unknown = [];
+    for (let i = 0; i < board.children.length; i++) {
+        let card = board.children[i];
+        if (!card.classList.contains('matched') && !card.classList.contains('flipped') && aiSeen[i] === undefined) {
+            unknown.push(i);
+        }
+    }
+    if (unknown.length > 0) {
+        flipCard(unknown[Math.floor(Math.random() * unknown.length)]);
+    }
+}
+// Track flips
+const _origFlipCard = flipCard;
+flipCard = function(index) {
+    _origFlipCard(index);
+    if (aiMode) {
+        let card = board.children[index];
+        if (card.classList.contains('flipped') && !card.classList.contains('matched')) {
+            aiSeen[index] = cards[index];
+        }
+    }
+};
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { aiSeen = {}; initGame(); setInterval(memoryAI, 800); }
+});
+
 </script>
 </body>
 </html>

@@ -35,6 +35,7 @@ h1{font-size:1.8rem;color:#ff6b6b;margin-bottom:.5rem}
 <h2 id="overlay-title">Minesweeper</h2>
 <p id="overlay-msg">Tap to reveal cells. Right-tap or long-press to flag.</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 <script>
 const ROWS=10,COLS=10,MINES=10;
@@ -159,6 +160,48 @@ function setHighScore(score) {
     localStorage.setItem('minesweeper-highscore', score.toString());
   }
 }
+
+
+// Minesweeper AI: probability-based reveal
+let aiMode = false;
+function minesweeperAI() {
+    if (!aiMode || gameOver) return;
+    // Find unrevealed, unflagged cells
+    let candidates = [];
+    for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (!grid[r][c].revealed && !grid[r][c].flagged) {
+                // Count adjacent mines
+                let adjMines = 0, adjRevealed = 0;
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        let nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                            if (grid[nr][nc].mine) adjMines++;
+                            if (grid[nr][nc].revealed) adjRevealed++;
+                        }
+                    }
+                }
+                // Probability: prefer cells with fewer adjacent mines
+                let prob = adjMines / Math.max(1, adjRevealed + 1);
+                candidates.push({ r, c, prob });
+            }
+        }
+    }
+    if (candidates.length === 0) return;
+    // Pick lowest probability
+    candidates.sort((a, b) => a.prob - b.prob);
+    let pick = candidates[0];
+    reveal(pick.r, pick.c);
+    // Continue AI after a short delay
+    if (aiMode && !gameOver) setTimeout(minesweeperAI, 50);
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); setTimeout(minesweeperAI, 500); }
+});
 
 </script>
 </body>

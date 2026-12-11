@@ -178,6 +178,7 @@
         <div class="message" id="message"></div>
         <div class="controls">
             <button onclick="game.reset()">NEW GAME</button>
+            <button id="ai-btn" style="padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
             <button onclick="game.toggleMute()" id="muteBtn">SOUND: ON</button>
             <button onclick="location.href='../'">BACK</button>
         </div>
@@ -731,6 +732,51 @@
         game.animate();
 
         window.addEventListener('beforeunload', () => game.saveHighScore());
-    </script>
+    
+// Bullet Hell AI: dodge bullets and enemies
+let aiMode = false;
+function bulletHellAI() {
+    if (!aiMode) return;
+    const p = game.player;
+    let dodgeX = 0, dodgeY = 0;
+    // Dodge bullets
+    for (let b of game.bullets) {
+        const dx = p.x - b.x, dy = p.y - b.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 100 && dist > 0) {
+            dodgeX += dx / dist / dist * 50;
+            dodgeY += dy / dist / dist * 50;
+        }
+    }
+    // Dodge enemies
+    for (let e of game.enemies) {
+        const dx = p.x - e.x, dy = p.y - e.y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120 && dist > 0) {
+            dodgeX += dx / dist / dist * 80;
+            dodgeY += dy / dist / dist * 80;
+        }
+    }
+    // Set keys based on dodge direction
+    game.keys = {};
+    if (dodgeX < -0.5) game.keys['ArrowLeft'] = true;
+    if (dodgeX > 0.5) game.keys['ArrowRight'] = true;
+    if (dodgeY < -0.5) game.keys['ArrowUp'] = true;
+    if (dodgeY > 0.5) game.keys['ArrowDown'] = true;
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        game.reset();
+        const _origAnimate = game.animate.bind(game);
+        game.animate = function() {
+            bulletHellAI();
+            _origAnimate();
+        };
+    }
+});
+
+</script>
 </body>
 </html>

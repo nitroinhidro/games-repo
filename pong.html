@@ -33,6 +33,7 @@ canvas{display:block;background:#16213e}
 <h2 id="overlay-title">Pong</h2>
 <p id="overlay-message">P1: Tap left side | P2: Tap right side</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 </div>
 <script>
@@ -146,6 +147,25 @@ function setHighScore(score) {
     localStorage.setItem('pong-highscore', score.toString());
   }
 }
+
+
+// Pong AI: track ball with p2
+let aiMode = false;
+const _origUpdate = update;
+update = function() {
+    if (aiMode) {
+        // AI controls p2 (right paddle)
+        let target = ball.y - p2.h / 2;
+        let diff = target - p2.y;
+        p2.v = Math.sign(diff) * Math.min(paddleSpeed, Math.abs(diff) * 0.15);
+    }
+    _origUpdate();
+};
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); isRunning = true; gameLoop = setInterval(update, 1000/60); }
+});
 
 </script>
 </body>

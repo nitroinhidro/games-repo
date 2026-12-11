@@ -104,7 +104,8 @@
         <button class="btn" onclick="resetGame()">Play Again</button>
     </div>
 
-    <script>
+    <button id="ai-btn" style="margin:8px auto;display:block;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
+<script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
@@ -285,6 +286,40 @@
     });
 
     resetGame();
-    </script>
+    
+// Space Invaders AI: track nearest enemy, shoot continuously
+let aiMode = false;
+function spaceInvadersAI() {
+    if (!aiMode || !running) return;
+    // Find nearest enemy
+    let nearest = null, nearestDist = Infinity;
+    for (let e of enemies) {
+        const dist = Math.abs(e.x + e.w/2 - (player.x + player.w/2));
+        if (dist < nearestDist) { nearestDist = dist; nearest = e; }
+    }
+    if (nearest) {
+        const targetX = nearest.x + nearest.w/2 - player.w/2;
+        keys.left = player.x > targetX + 3;
+        keys.right = player.x < targetX - 3;
+    }
+    // Auto-shoot
+    if (bullets.length < 3) {
+        bullets.push({ x: player.x + player.w/2 - 1.5, y: player.y });
+    }
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        resetGame();
+        const _origGameLoop = gameLoop;
+        gameLoop = function() {
+            spaceInvadersAI();
+            _origGameLoop();
+        };
+    }
+});
+
+</script>
 </body>
 </html>

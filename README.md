@@ -1,6 +1,6 @@
 # 🎮 Game Hub
 
-**16 browser games — no downloads, no installs, no ads.**
+**19 browser games — no downloads, no installs, no ads.**
 
 Play now: https://nitroinhidro.github.io/games-repo/
 
@@ -24,6 +24,9 @@ Play now: https://nitroinhidro.github.io/games-repo/
 | 🟦 Tetris | Stack falling blocks, clear lines |
 | 📝 Wordle | Guess the 5-letter word in 6 tries |
 | 🚗 Hill Climb Racing | Drive up hills, don't crash! |
+| 💎 Gem Swap | Match-3 puzzle — swap gems to clear lines |
+| 🌀 Maze Dash | Race through random mazes, collect crystals |
+| 💥 Bullet Hell | Dodge thousands of bullets, survive the storm |
 
 ### Multiplayer
 

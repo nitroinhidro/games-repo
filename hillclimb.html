@@ -142,6 +142,7 @@ canvas {
         <h2 id="overlay-title">Hill Climb Racing</h2>
         <p id="overlay-message">Drive as far as you can! Collect fuel and coins. AI drives automatically!</p>
         <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
         <button id="shop-btn">Upgrade Shop</button>
     </div>
 </div>
@@ -452,8 +453,8 @@ function aiDecide() {
 function update() {
     if (!gameRunning || gameOver) return;
     
-    // AI decision making (always on)
-    aiDecide();
+    // AI decision making (toggle with AI button)
+    if (aiMode) aiDecide();
     
     // Engine force
     const enginePower = 0.18 * upgrades.engine;
@@ -790,6 +791,14 @@ function gameLoop() {
 // Initialize
 initGame();
 gameLoop();
+
+// Hill Climb AI: aiDecide already exists, just toggle it
+let aiMode = true; // AI is on by default
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '🤖 AI On' : '👤 Human Play';
+});
+
 </script>
 </body>
 </html>

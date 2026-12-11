@@ -67,6 +67,7 @@ canvas{display:block;background:#fafafa;touch-action:none}
 </div>
 </div>
 </div>
+<button id="ai-btn" style="position:fixed;bottom:10px;right:10px;z-index:100;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Guesser</button>
 <script>
 const canvas=document.getElementById('game-canvas');
 const ctx=canvas.getContext('2d');
@@ -350,6 +351,27 @@ function setHighScore(score) {
     localStorage.setItem('drawguess-highscore', score.toString());
   }
 }
+
+
+// Draw & Guess AI: auto-guesser mode
+let aiMode = false;
+const AI_WORDS = ['cat','dog','tree','sun','moon','fish','bird','star','rain','fire','book','phone','cake','music','dance','flower','ocean','mountain','rocket','unicorn','dragon','pizza','guitar','rainbow','ghost'];
+let aiWordIndex = 0;
+function drawGuessAI() {
+    if (!aiMode || isDrawingPhase) return;
+    if (aiWordIndex < AI_WORDS.length) {
+        sendGuess(AI_WORDS[aiWordIndex]);
+        aiWordIndex++;
+    }
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Guess' : '🤖 AI Guesser';
+    if (aiMode) {
+        aiWordIndex = 0;
+        setInterval(drawGuessAI, 2000);
+    }
+});
 
 </script>
 </body>

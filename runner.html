@@ -30,6 +30,7 @@ canvas{display:block;background:#16213e}
 <h2 id="overlay-title">Endless Runner</h2>
 <p id="overlay-message">Tap to jump! Avoid obstacles.</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 </div>
 <script>
@@ -138,6 +139,32 @@ if(e.code==='Space'){e.preventDefault();jump();}
 });
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
 setupCanvas();initGame();
+
+// Runner AI: jump when obstacle is near
+let aiMode = false;
+const _origUpdate = update;
+update = function() {
+    if (aiMode && isRunning) {
+        // Find nearest obstacle ahead
+        let nearest = null;
+        for (let o of obstacles) {
+            if (o.x + o.w > player.x && o.x < player.x + 100) {
+                if (!nearest || o.x < nearest.x) nearest = o;
+            }
+        }
+        if (nearest && !player.jumping) {
+            let dist = nearest.x - (player.x + player.w);
+            if (dist < 60 && dist > 10) jump();
+        }
+    }
+    _origUpdate();
+};
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); isRunning = true; gameLoop = setInterval(update, 1000/60); }
+});
+
 </script>
 </body>
 </html>

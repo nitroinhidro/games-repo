@@ -154,6 +154,7 @@
         <h2>Game Over!</h2>
         <p style="color:#aaa;margin-bottom:1rem;">Score: <span id="finalScore">0</span></p>
         <button class="btn" onclick="resetGame()">Play Again</button>
+<button class="btn" id="ai-btn" style="margin-top:8px;">🤖 AI Play</button>
     </div>
 
     <script>
@@ -356,6 +357,92 @@ highScore=parseInt(localStorage.getItem('tetris_high'))||0;
     document.getElementById('btnDrop').addEventListener('mousedown', () => { while (!collide(currentPiece.shape, currentPiece.x, currentPiece.y + 1)) currentPiece.y++; drop(); });
 
     resetGame();
-    </script>
+    
+// Tetris AI: evaluate all rotations × positions
+let aiMode = false;
+function tetrisAI() {
+    if (!aiMode || gameOver) return;
+    let bestScore = -Infinity, bestMove = null;
+    // Try all rotations
+    let shape = JSON.parse(JSON.stringify(currentPiece.shape));
+    for (let rot = 0; rot < 4; rot++) {
+        // Try all x positions
+        for (let x = -2; x < COLS + 2; x++) {
+            // Drop piece to bottom
+            let y = currentPiece.y;
+            while (!collide(shape, x, y + 1)) y++;
+            // Evaluate board
+            let testBoard = board.map(r => [...r]);
+            let linesCleared = 0;
+            for (let yy = 0; yy < shape.length; yy++) {
+                for (let xx = 0; xx < shape[yy].length; xx++) {
+                    if (shape[yy][xx] && testBoard[y+yy] && testBoard[y+yy][x+xx] !== undefined) {
+                        testBoard[y+yy][x+xx] = 1;
+                    }
+                }
+            }
+            // Count full lines
+            for (let yy = 0; yy < ROWS; yy++) {
+                if (testBoard[yy].every(c => c !== 0)) linesCleared++;
+            }
+            // Count holes and height
+            let holes = 0, height = 0;
+            for (let xx = 0; xx < COLS; xx++) {
+                let foundBlock = false;
+                for (let yy = 0; yy < ROWS; yy++) {
+                    if (testBoard[yy][xx]) {
+                        if (!foundBlock) { foundBlock = true; height += ROWS - yy; }
+                    } else if (foundBlock) holes++;
+                }
+            }
+            let score = linesCleared * 10 - holes * 5 - height * 0.5;
+            if (score > bestScore) {
+                bestScore = score;
+                bestMove = { rot, x };
+            }
+        }
+        // Rotate shape
+        let rows = shape.length, cols = shape[0].length;
+        let newShape = [];
+        for (let i = 0; i < cols; i++) {
+            newShape.push([]);
+            for (let j = rows - 1; j >= 0; j--) newShape[i].push(shape[j][i]);
+        }
+        shape = newShape;
+    }
+    // Execute best move
+    if (bestMove) {
+        currentPiece.shape = JSON.parse(JSON.stringify(currentPiece.shape));
+        for (let r = 0; r < bestMove.rot; r++) {
+            let rows = currentPiece.shape.length, cols = currentPiece.shape[0].length;
+            let newShape = [];
+            for (let i = 0; i < cols; i++) {
+                newShape.push([]);
+                for (let j = rows - 1; j >= 0; j--) newShape[i].push(currentPiece.shape[j][i]);
+            }
+            currentPiece.shape = newShape;
+        }
+        currentPiece.x = bestMove.x;
+        currentPiece.y = 0;
+        // Drop immediately
+        while (!collide(currentPiece.shape, currentPiece.x, currentPiece.y + 1)) currentPiece.y++;
+        merge();
+        clearLines();
+        spawnPiece();
+        draw();
+    }
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) resetGame();
+});
+const _origDrop = drop;
+drop = function() {
+    if (aiMode && !gameOver) { tetrisAI(); return; }
+    _origDrop();
+};
+
+</script>
 </body>
 </html>

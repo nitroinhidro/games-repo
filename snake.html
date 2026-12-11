@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Snake AI Trainer</title>
+<title>Snake</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;touch-action:none}
@@ -32,8 +32,6 @@ canvas{display:block;background:#111}
 <div id="stats">
 <span>Score: <span id="score">0</span></span>
 <span>High: <span id="high">0</span></span>
-<span>Gen: <span id="generation">0</span></span>
-<span>Best: <span id="best-fitness">0</span></span>
 </div>
 <div id="game-container">
 <canvas id="game-canvas"></canvas>
@@ -43,13 +41,20 @@ canvas{display:block;background:#111}
 <button id="start-btn">Start Game</button>
 </div>
 </div>
+<div id="controls">
+<div></div>
+<button id="up">↑</button>
+<div></div>
+<button id="left">←</button>
+<button id="down">↓</button>
+<button id="right">→</button>
+</div>
 <div id="ai-controls">
 <button id="pause-btn">⏸ Pause</button>
 <button id="reset-btn">🔄 Reset</button>
-<button id="speed-btn">⚡ Speed</button>
 <button id="ai-btn">🤖 AI Play</button>
 </div>
-<div id="ai-info">AI learns by playing thousands of games. Better strategies survive and reproduce. Watch it improve over generations!</div>
+<div id="ai-info">Tap "AI Play" to watch the trained neural network play Snake.</div>
 <script>
 const canvas=document.getElementById('game-canvas');
 const ctx=canvas.getContext('2d');
@@ -59,23 +64,10 @@ const overlayMessage=document.getElementById('overlay-message');
 const startBtn=document.getElementById('start-btn');
 const scoreEl=document.getElementById('score');
 const highEl=document.getElementById('high');
-const genEl=document.getElementById('generation');
-const bestFitEl=document.getElementById('best-fitness');
 let W,H,gridSize,cols,rows;
 let snake,food,direction,nextDirection,score,highScore,gameLoop,isRunning,foodEaten,isPaused,gameSpeed;
 let audioCtx=null;
-
-// AI Training State
-let generation = 0;
-let bestFitness = 0;
-let population = [];
-let populationSize = 100;
-let mutationRate = 0.1;
-let trainingMode = false;
-let aiMode = false;
-let trainingSpeed = 1;
-let currentSnakeIndex = 0;
-let generationScores = [];
+let aiMode=false;
 
 function playSound(freq,duration,type='square'){
 try{
@@ -98,12 +90,9 @@ gridSize=gs;cols=Math.floor(W/gridSize);rows=Math.floor(H/gridSize);
 canvas.width=cols*gridSize;canvas.height=rows*gridSize;
 }
 
-// AI Brain: Simple neural network with 3 inputs, 3 outputs
-// Inputs: food_left, food_right, food_ahead
-// Outputs: turn_left, turn_right, go_straight
+// AI Brain: 3 inputs (food direction), 3 outputs (turn left/right/straight)
 class SnakeBrain {
     constructor() {
-        // Random weights for the neural network
         this.weights = [];
         for (let i = 0; i < 3; i++) {
             let layer = [];
@@ -116,12 +105,10 @@ class SnakeBrain {
     }
     
     decide(foodLeft, foodRight, foodAhead) {
-        // Simple weighted sum
         let left = this.weights[0][0] * foodLeft + this.weights[0][1] * foodRight + this.weights[0][2] * foodAhead + this.bias;
         let right = this.weights[1][0] * foodLeft + this.weights[1][1] * foodRight + this.weights[1][2] * foodAhead + this.bias;
         let straight = this.weights[2][0] * foodLeft + this.weights[2][1] * foodRight + this.weights[2][2] * foodAhead + this.bias;
         
-        // Softmax to get probabilities
         let max = Math.max(left, right, straight);
         let expLeft = Math.exp(left - max);
         let expRight = Math.exp(right - max);
@@ -132,243 +119,27 @@ class SnakeBrain {
         let pRight = expRight / sum;
         let pStraight = expStraight / sum;
         
-        // Make decision based on probabilities
         let rand = Math.random();
         if (rand < pLeft) return 'left';
         else if (rand < pLeft + pRight) return 'right';
         else return 'straight';
     }
-    
-    mutate() {
-        for (let i = 0; i < 3; i++) {
-            for (let j = 0; j < 3; j++) {
-                if (Math.random() < mutationRate) {
-                    this.weights[i][j] += (Math.random() * 2 - 1) * 0.5;
-                }
-            }
-        }
-        if (Math.random() < mutationRate) {
-            this.bias += (Math.random() * 2 - 1) * 0.5;
-        }
-    }
-    
-    clone() {
-        let newBrain = new SnakeBrain();
-        newBrain.weights = this.weights.map(row => [...row]);
-        newBrain.bias = this.bias;
-        return newBrain;
-    }
 }
 
+// Embedded trained brain (generation 50, fitness 765.4)
+const TRAINED_BRAIN = {
+    weights: [
+        [1.2283302587570781, 0.5181172162343056, -2.1885390145097183],
+        [-0.018619146256355745, -2.01310571257114, -0.817564500770552],
+        [0.034357082366323954, -0.887006088599869, 2.638833753785268]
+    ],
+    bias: -0.4903498239022628
+};
 
-// Load trained brain if available
-let trainedBrain = null;
-async function loadTrainedBrain() {
-    try {
-        const response = await fetch('snake-ai-brain.json');
-        if (response.ok) {
-            const brainData = await response.json();
-            trainedBrain = new SnakeBrain();
-            trainedBrain.weights = brainData.weights;
-            trainedBrain.bias = brainData.bias;
-            console.log('Loaded trained brain from generation ' + brainData.generation + ' with fitness ' + brainData.bestFitness);
-        }
-    } catch (e) {
-        console.log('No trained brain found, using random weights');
-    }
-}
-loadTrainedBrain();
+let trainedBrain = new SnakeBrain();
+trainedBrain.weights = TRAINED_BRAIN.weights;
+trainedBrain.bias = TRAINED_BRAIN.bias;
 
-// Snake Agent for training
-class SnakeAgent {
-    constructor(brain = null) {
-        this.brain = brain || new SnakeBrain();
-        this.snake = [{x: Math.floor(cols/2), y: Math.floor(rows/2)}, {x: Math.floor(cols/2)-1, y: Math.floor(rows/2)}, {x: Math.floor(cols/2)-2, y: Math.floor(rows/2)}];
-        this.direction = {x: 1, y: 0};
-        this.score = 0;
-        this.foodEaten = 0;
-        this.alive = true;
-        this.steps = 0;
-        this.fitness = 0;
-        this.placeFood();
-    }
-    
-    placeFood() {
-        do {
-            this.food = {x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows)};
-        } while (this.snake.some(s => s.x === this.food.x && s.y === this.food.y));
-    }
-    
-    step() {
-        if (!this.alive) return;
-        
-        this.steps++;
-        
-        // Get food direction relative to snake head
-        let head = this.snake[0];
-        let dx = this.food.x - head.x;
-        let dy = this.food.y - head.y;
-        
-        // Normalize to -1, 0, 1
-        let foodLeft = 0, foodRight = 0, foodAhead = 0;
-        if (this.direction.x === 1) { // facing right
-            if (dx > 0) foodAhead = 1;
-            if (dy < 0) foodLeft = 1;
-            if (dy > 0) foodRight = 1;
-        } else if (this.direction.x === -1) { // facing left
-            if (dx < 0) foodAhead = 1;
-            if (dy > 0) foodLeft = 1;
-            if (dy < 0) foodRight = 1;
-        } else if (this.direction.y === -1) { // facing up
-            if (dy < 0) foodAhead = 1;
-            if (dx > 0) foodLeft = 1;
-            if (dx < 0) foodRight = 1;
-        } else { // facing down
-            if (dy > 0) foodAhead = 1;
-            if (dx < 0) foodLeft = 1;
-            if (dx > 0) foodRight = 1;
-        }
-        
-        // AI decides
-        let decision = this.brain.decide(foodLeft, foodRight, foodAhead);
-        
-        // Execute decision
-        if (decision === 'left') {
-            if (this.direction.x === 1) this.direction = {x: 0, y: -1};
-            else if (this.direction.x === -1) this.direction = {x: 0, y: 1};
-            else if (this.direction.y === -1) this.direction = {x: -1, y: 0};
-            else this.direction = {x: 1, y: 0};
-        } else if (decision === 'right') {
-            if (this.direction.x === 1) this.direction = {x: 0, y: 1};
-            else if (this.direction.x === -1) this.direction = {x: 0, y: -1};
-            else if (this.direction.y === -1) this.direction = {x: 1, y: 0};
-            else this.direction = {x: -1, y: 0};
-        }
-        
-        // Move snake
-        let newHead = {
-            x: this.snake[0].x + this.direction.x,
-            y: this.snake[0].y + this.direction.y
-        };
-        
-        // Check collision with walls or self
-        if (newHead.x < 0 || newHead.x >= cols || newHead.y < 0 || newHead.y >= rows ||
-            this.snake.some(s => s.x === newHead.x && s.y === newHead.y)) {
-            this.alive = false;
-            return;
-        }
-        
-        this.snake.unshift(newHead);
-        
-        // Check if food eaten
-        if (newHead.x === this.food.x && newHead.y === this.food.y) {
-            this.score++;
-            this.foodEaten++;
-            this.placeFood();
-        } else {
-            this.snake.pop();
-        }
-    }
-    
-    calculateFitness() {
-        // Fitness: reward for food eaten, penalty for dying early
-        this.fitness = this.score * 100 + this.steps * 0.1;
-        if (!this.alive) {
-            this.fitness -= 50; // Death penalty
-        }
-        return this.fitness;
-    }
-}
-
-// Training functions
-function initPopulation() {
-    population = [];
-    for (let i = 0; i < populationSize; i++) {
-        population.push(new SnakeAgent());
-    }
-}
-
-function trainGeneration() {
-    // Run all agents for a fixed number of steps
-    let maxSteps = 300;
-    for (let step = 0; step < maxSteps; step++) {
-        let allDead = true;
-        for (let agent of population) {
-            if (agent.alive) {
-                agent.step();
-                allDead = false;
-            }
-        }
-        if (allDead) break;
-    }
-    
-    // Calculate fitness for all agents
-    for (let agent of population) {
-        agent.calculateFitness();
-    }
-    
-    // Sort by fitness
-    population.sort((a, b) => b.fitness - a.fitness);
-    
-    // Update best fitness
-    if (population[0].fitness > bestFitness) {
-        bestFitness = population[0].fitness;
-    }
-    
-    // Selection: Keep top 20% and breed
-    let eliteCount = Math.floor(populationSize * 0.2);
-    let newPopulation = [];
-    
-    // Elitism: keep best agents
-    for (let i = 0; i < eliteCount; i++) {
-        newPopulation.push(new SnakeAgent(population[i].brain.clone()));
-    }
-    
-    // Breed rest
-    while (newPopulation.length < populationSize) {
-        // Tournament selection
-        let parent1 = tournamentSelect();
-        let parent2 = tournamentSelect();
-        
-        // Crossover
-        let childBrain = crossover(parent1.brain, parent2.brain);
-        childBrain.mutate();
-        
-        newPopulation.push(new SnakeAgent(childBrain));
-    }
-    
-    population = newPopulation;
-    generation++;
-}
-
-function tournamentSelect() {
-    let k = 3;
-    let best = null;
-    for (let i = 0; i < k; i++) {
-        let candidate = population[Math.floor(Math.random() * populationSize)];
-        if (!best || candidate.fitness > best.fitness) {
-            best = candidate;
-        }
-    }
-    return best;
-}
-
-function crossover(brain1, brain2) {
-    let child = brain1.clone();
-    for (let i = 0; i < 3; i++) {
-        for (let j = 0; j < 3; j++) {
-            if (Math.random() > 0.5) {
-                child.weights[i][j] = brain2.weights[i][j];
-            }
-        }
-    }
-    if (Math.random() > 0.5) {
-        child.bias = brain2.bias;
-    }
-    return child;
-}
-
-// Game functions
 function initGame(){
 const cx=Math.floor(cols/2),cy=Math.floor(rows/2);
 snake=[{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
@@ -389,7 +160,6 @@ food={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};
 
 function update(){
 if (aiMode) {
-    // AI makes the decision
     let head = snake[0];
     let dx = food.x - head.x;
     let dy = food.y - head.y;
@@ -413,8 +183,7 @@ if (aiMode) {
         if (dx > 0) foodRight = 1;
     }
     
-    let brain = trainedBrain || new SnakeBrain();
-    let decision = brain.decide(foodLeft, foodRight, foodAhead);
+    let decision = trainedBrain.decide(foodLeft, foodRight, foodAhead);
     
     if (decision === 'left') {
         if (direction.x === 1) nextDirection = {x: 0, y: -1};
@@ -504,49 +273,16 @@ gameLoop=setInterval(update,gameSpeed);
 }
 
 function setDirection(dx,dy){
+if(aiMode)return;
 if(direction.x===-dx&&direction.y===-dy)return;
 if(direction.x===dx&&direction.y===dy)return;
 nextDirection={x:dx,y:dy};
 }
 
-// Training loop
-let trainingInterval = null;
-function startTraining() {
-    if (trainingInterval) clearInterval(trainingInterval);
-    
-    initPopulation();
-    
-    trainingInterval = setInterval(() => {
-        trainGeneration();
-        
-        // Update UI
-        genEl.textContent = generation;
-        bestFitEl.textContent = Math.floor(bestFitness);
-        
-        // Show best snake playing
-        let bestAgent = population[0];
-        
-        // Reset game with best brain
-        snake = bestAgent.snake;
-        direction = bestAgent.direction;
-        food = bestAgent.food;
-        score = bestAgent.score;
-        scoreEl.textContent = score;
-        
-        draw();
-        
-    }, 50);
-}
-
-// Event listeners
 startBtn.addEventListener('click',()=>{
 overlay.classList.add('hidden');
-if (aiMode) {
-    startTraining();
-} else {
-    initGame();isRunning=true;
-    gameLoop=setInterval(update,gameSpeed);
-}
+initGame();isRunning=true;
+gameLoop=setInterval(update,gameSpeed);
 });
 
 document.getElementById('up').addEventListener('click',()=>setDirection(0,-1));
@@ -567,39 +303,22 @@ document.getElementById('ai-btn').addEventListener('click',()=>{
     aiMode = !aiMode;
     document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
     document.getElementById('ai-info').textContent = aiMode ? 
-        'AI is playing using the trained brain. Tap "Human Play" to take over.' : 
-        'You are playing. Tap "AI Play" to watch the trained AI.';
+        'AI is playing using the trained neural network (gen 50, fitness 765.4).' : 
+        'Tap "AI Play" to watch the trained neural network play Snake.';
+    if(aiMode){
+        clearInterval(gameLoop);
+        initGame();
+        isRunning=true;
+        gameLoop=setInterval(update,gameSpeed);
+    }
 });
 
 document.getElementById('reset-btn').addEventListener('click',()=>{
-    if (trainingInterval) clearInterval(trainingInterval);
-    generation = 0;
-    bestFitness = 0;
-    genEl.textContent = '0';
-    bestFitEl.textContent = '0';
-    initPopulation();
-    startTraining();
-});
-
-let speedLevel = 0;
-const speeds = [50, 20, 5];
-document.getElementById('speed-btn').addEventListener('click',()=>{
-    speedLevel = (speedLevel + 1) % 3;
-    if (trainingInterval) {
-        clearInterval(trainingInterval);
-        trainingInterval = setInterval(() => {
-            trainGeneration();
-            genEl.textContent = generation;
-            bestFitEl.textContent = Math.floor(bestFitness);
-            let bestAgent = population[0];
-            snake = bestAgent.snake;
-            direction = bestAgent.direction;
-            food = bestAgent.food;
-            score = bestAgent.score;
-            scoreEl.textContent = score;
-            draw();
-        }, speeds[speedLevel]);
-    }
+    clearInterval(gameLoop);
+    overlay.classList.add('hidden');
+    initGame();
+    isRunning=true;
+    gameLoop=setInterval(update,gameSpeed);
 });
 
 let touchStartX,touchStartY;

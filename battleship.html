@@ -4,7 +4,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Battleship — Online Multiplayer</title>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js">
+// Battleship AI: hunt/target pattern
+let aiMode = false;
+let aiTargetQueue = []; // cells to try after a hit
+function battleshipAI() {
+    if (!aiMode || !myTurn || gameOver) return;
+    let x, y;
+    // Target mode: follow up on hits
+    while (aiTargetQueue.length > 0) {
+        const t = aiTargetQueue.pop();
+        if (enemyHits[t.y][t.x] === 0) { x = t.x; y = t.y; break; }
+    }
+    // Hunt mode: parity search (skip cells)
+    if (x === undefined) {
+        let candidates = [];
+        for (let ry = 0; ry < BOARD_SIZE; ry++) {
+            for (let rx = 0; rx < BOARD_SIZE; rx++) {
+                if (enemyHits[ry][rx] === 0 && (rx + ry) % 2 === 0) {
+                    candidates.push({ x: rx, y: ry });
+                }
+            }
+        }
+        if (candidates.length === 0) {
+            // Fallback: any untried cell
+            for (let ry = 0; ry < BOARD_SIZE; ry++) {
+                for (let rx = 0; rx < BOARD_SIZE; rx++) {
+                    if (enemyHits[ry][rx] === 0) candidates.push({ x: rx, y: ry });
+                }
+            }
+        }
+        if (candidates.length === 0) return;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        x = pick.x; y = pick.y;
+    }
+    attack(x, y);
+    // Queue adjacent cells for targeting (done after attack resolves)
+    setTimeout(() => {
+        if (enemyHits[y][x] === 2) {
+            // Hit! Queue neighbors
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nx = x + dx, ny = y + dy;
+                if (nx >= 0 && nx < BOARD_SIZE && ny >= 0 && ny < BOARD_SIZE && enemyHits[ny][nx] === 0) {
+                    aiTargetQueue.push({ x: nx, y: ny });
+                }
+            }
+        }
+    }, 100);
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        aiTargetQueue = [];
+        setInterval(() => { if (myTurn && !gameOver) battleshipAI(); }, 500);
+    }
+});
+
+</script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -204,6 +261,7 @@
         <input id="opponentInput" type="text" placeholder="Enter 6-char code" maxlength="6">
         <br>
         <button class="btn btn-primary" onclick="joinGame()">Join Game</button>
+        <button id="ai-btn" class="btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
     </div>
 
     <div id="placementScreen" style="display:none; text-align:center;">
@@ -666,6 +724,63 @@ function setHighScore(score) {
     localStorage.setItem('battleship-highscore', score.toString());
   }
 }
+
+
+// Battleship AI: hunt/target pattern
+let aiMode = false;
+let aiTargetQueue = []; // cells to try after a hit
+function battleshipAI() {
+    if (!aiMode || !myTurn || gameOver) return;
+    let x, y;
+    // Target mode: follow up on hits
+    while (aiTargetQueue.length > 0) {
+        const t = aiTargetQueue.pop();
+        if (enemyHits[t.y][t.x] === 0) { x = t.x; y = t.y; break; }
+    }
+    // Hunt mode: parity search (skip cells)
+    if (x === undefined) {
+        let candidates = [];
+        for (let ry = 0; ry < BOARD_SIZE; ry++) {
+            for (let rx = 0; rx < BOARD_SIZE; rx++) {
+                if (enemyHits[ry][rx] === 0 && (rx + ry) % 2 === 0) {
+                    candidates.push({ x: rx, y: ry });
+                }
+            }
+        }
+        if (candidates.length === 0) {
+            // Fallback: any untried cell
+            for (let ry = 0; ry < BOARD_SIZE; ry++) {
+                for (let rx = 0; rx < BOARD_SIZE; rx++) {
+                    if (enemyHits[ry][rx] === 0) candidates.push({ x: rx, y: ry });
+                }
+            }
+        }
+        if (candidates.length === 0) return;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        x = pick.x; y = pick.y;
+    }
+    attack(x, y);
+    // Queue adjacent cells for targeting (done after attack resolves)
+    setTimeout(() => {
+        if (enemyHits[y][x] === 2) {
+            // Hit! Queue neighbors
+            for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nx = x + dx, ny = y + dy;
+                if (nx >= 0 && nx < BOARD_SIZE && ny >= 0 && ny < BOARD_SIZE && enemyHits[ny][nx] === 0) {
+                    aiTargetQueue.push({ x: nx, y: ny });
+                }
+            }
+        }
+    }, 100);
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        aiTargetQueue = [];
+        setInterval(() => { if (myTurn && !gameOver) battleshipAI(); }, 500);
+    }
+});
 
 </script>
 </body>

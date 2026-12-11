@@ -30,31 +30,6 @@
             margin-top: 0.5rem;
             font-size: 0.95rem;
         }
-        .mode-switch {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            padding: 1rem;
-        }
-        .mode-btn {
-            padding: 0.8rem 1.5rem;
-            font-size: 1rem;
-            font-weight: bold;
-            border: 2px solid #2a2a4a;
-            border-radius: 8px;
-            background: #1a1a2e;
-            color: #888;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .mode-btn.active {
-            border-color: #00ff88;
-            color: #00ff88;
-            background: #1a2e1a;
-        }
-        .mode-btn:hover {
-            transform: translateY(-2px);
-        }
         .category {
             padding: 1rem;
             max-width: 600px;
@@ -116,6 +91,7 @@
         .tag-single { background: #1e3a5f; color: #4fc3f7; }
         .tag-multi { background: #3a1e5f; color: #ce93d8; }
         .tag-both { background: #1e5f3a; color: #81c784; }
+        .tag-ai { background: #3a2e1e; color: #ffd166; }
         .footer {
             text-align: center;
             padding: 2rem 1rem;
@@ -128,165 +104,150 @@
 <body>
     <div class="header">
         <h1>🎮 Game Hub</h1>
-        <p>19 games • Play on your phone</p>
+        <p>19 games • Play on your phone • 🤖 AI play available in every game</p>
     </div>
 
-    <div class="mode-switch">
-        <button class="mode-btn active" id="games-mode-btn" onclick="switchMode('games')">🎮 Play Games</button>
-        <button class="mode-btn" id="testing-mode-btn" onclick="switchMode('testing')">🤖 AI Testing</button>
-    </div>
-
-    <div id="games-mode">
-        <div class="category">
-            <h2>🎯 Single Player</h2>
-            <div class="games-grid">
-                <a href="snake.html" class="game-card">
-                    <div class="game-icon">🐍</div>
-                    <div class="game-name">Snake</div>
-                    <div class="game-desc">Eat food, grow longer, don't hit yourself!</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="flappy.html" class="game-card">
-                    <div class="game-icon">🐦</div>
-                    <div class="game-name">Flappy Bird</div>
-                    <div class="game-desc">Tap to fly through the pipes</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="memory.html" class="game-card">
-                    <div class="game-icon">🧠</div>
-                    <div class="game-name">Memory Match</div>
-                    <div class="game-desc">Find all matching pairs</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="whack.html" class="game-card">
-                    <div class="game-icon">🎯</div>
-                    <div class="game-name">Whack-a-Mole</div>
-                    <div class="game-desc">Tap moles before they hide!</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="runner.html" class="game-card">
-                    <div class="game-icon">🏃</div>
-                    <div class="game-name">Endless Runner</div>
-                    <div class="game-desc">Jump over obstacles, survive as long as you can</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="minesweeper.html" class="game-card">
-                    <div class="game-icon">💣</div>
-                    <div class="game-name">Minesweeper</div>
-                    <div class="game-desc">Find safe cells, avoid the mines</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="2048.html" class="game-card">
-                    <div class="game-icon">🧩</div>
-                    <div class="game-name">2048</div>
-                    <div class="game-desc">Swipe to merge tiles, reach 2048!</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="tetris.html" class="game-card">
-                    <div class="game-icon">🧱</div>
-                    <div class="game-name">Tetris</div>
-                    <div class="game-desc">Stack blocks, clear lines, beat your score</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="breakout.html" class="game-card">
-                    <div class="game-icon">🏓</div>
-                    <div class="game-name">Breakout</div>
-                    <div class="game-desc">Smash bricks with a bouncing ball</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="space-invaders.html" class="game-card">
-                    <div class="game-icon">👾</div>
-                    <div class="game-name">Space Invaders</div>
-                    <div class="game-desc">Defend Earth from alien waves</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="wordle.html" class="game-card">
-                    <div class="game-icon">📝</div>
-                    <div class="game-name">Wordle</div>
-                    <div class="game-desc">Guess the 5-letter word in 6 tries</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="hillclimb.html" class="game-card">
-                    <div class="game-icon">🚗</div>
-                    <div class="game-name">Hill Climb Racing</div>
-                    <div class="game-desc">Drive as far as you can, collect fuel and coins</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="match3.html" class="game-card">
-                    <div class="game-icon">💎</div>
-                    <div class="game-name">Gem Swap</div>
-                    <div class="game-desc">Match-3 puzzle! Swap gems to clear lines</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="maze.html" class="game-card">
-                    <div class="game-icon">🌀</div>
-                    <div class="game-name">Maze Dash</div>
-                    <div class="game-desc">Race through random mazes, collect crystals</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-                <a href="bullet-hell.html" class="game-card">
-                    <div class="game-icon">💥</div>
-                    <div class="game-name">Bullet Hell</div>
-                    <div class="game-desc">Dodge thousands of bullets, survive the storm</div>
-                    <span class="game-tag tag-single">Single Player</span>
-                </a>
-            </div>
-        </div>
-
-        <div class="category">
-            <h2>👥 Multiplayer</h2>
-            <div class="games-grid">
-                <a href="pong.html" class="game-card">
-                    <div class="game-icon">🏓</div>
-                    <div class="game-name">Pong</div>
-                    <div class="game-desc">2 players, tap left/right to control paddles</div>
-                    <span class="game-tag tag-multi">Local 2 Players</span>
-                </a>
-                <a href="tictactoe.html" class="game-card">
-                    <div class="game-icon">🎮</div>
-                    <div class="game-name">Tic-Tac-Toe</div>
-                    <div class="game-desc">Classic X and O, take turns</div>
-                    <span class="game-tag tag-multi">Local 2 Players</span>
-                </a>
-                <a href="drawguess.html" class="game-card">
-                    <div class="game-icon">🎨</div>
-                    <div class="game-name">Draw &amp; Guess</div>
-                    <div class="game-desc">Draw something, friend guesses! Connect via code</div>
-                    <span class="game-tag tag-both">Online 2 Players</span>
-                </a>
-                <a href="battleship.html" class="game-card">
-                    <div class="game-icon">⚓</div>
-                    <div class="game-name">Battleship</div>
-                    <div class="game-desc">Online multiplayer! Place ships, sink enemy fleet</div>
-                    <span class="game-tag tag-both">Online 2 Players</span>
-                </a>
-            </div>
+    <div class="category">
+        <h2>🎯 Single Player</h2>
+        <div class="games-grid">
+            <a href="snake.html" class="game-card">
+                <div class="game-icon">🐍</div>
+                <div class="game-name">Snake</div>
+                <div class="game-desc">Eat food, grow longer, don't hit yourself!</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="flappy.html" class="game-card">
+                <div class="game-icon">🐦</div>
+                <div class="game-name">Flappy Bird</div>
+                <div class="game-desc">Tap to fly through the pipes</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="memory.html" class="game-card">
+                <div class="game-icon">🧠</div>
+                <div class="game-name">Memory Match</div>
+                <div class="game-desc">Find all matching pairs</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="whack.html" class="game-card">
+                <div class="game-icon">🎯</div>
+                <div class="game-name">Whack-a-Mole</div>
+                <div class="game-desc">Tap moles before they hide!</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="runner.html" class="game-card">
+                <div class="game-icon">🏃</div>
+                <div class="game-name">Endless Runner</div>
+                <div class="game-desc">Jump over obstacles, survive as long as you can</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="minesweeper.html" class="game-card">
+                <div class="game-icon">💣</div>
+                <div class="game-name">Minesweeper</div>
+                <div class="game-desc">Find safe cells, avoid the mines</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="2048.html" class="game-card">
+                <div class="game-icon">🧩</div>
+                <div class="game-name">2048</div>
+                <div class="game-desc">Swipe to merge tiles, reach 2048!</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="tetris.html" class="game-card">
+                <div class="game-icon">🧱</div>
+                <div class="game-name">Tetris</div>
+                <div class="game-desc">Stack blocks, clear lines, beat your score</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="breakout.html" class="game-card">
+                <div class="game-icon">🏓</div>
+                <div class="game-name">Breakout</div>
+                <div class="game-desc">Smash bricks with a bouncing ball</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="space-invaders.html" class="game-card">
+                <div class="game-icon">👾</div>
+                <div class="game-name">Space Invaders</div>
+                <div class="game-desc">Defend Earth from alien waves</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="wordle.html" class="game-card">
+                <div class="game-icon">📝</div>
+                <div class="game-name">Wordle</div>
+                <div class="game-desc">Guess the 5-letter word in 6 tries</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="hillclimb.html" class="game-card">
+                <div class="game-icon">🚗</div>
+                <div class="game-name">Hill Climb Racing</div>
+                <div class="game-desc">Drive as far as you can, collect fuel and coins</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="match3.html" class="game-card">
+                <div class="game-icon">💎</div>
+                <div class="game-name">Gem Swap</div>
+                <div class="game-desc">Match-3 puzzle! Swap gems to clear lines</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="maze.html" class="game-card">
+                <div class="game-icon">🌀</div>
+                <div class="game-name">Maze Dash</div>
+                <div class="game-desc">Race through random mazes, collect crystals</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="bullet-hell.html" class="game-card">
+                <div class="game-icon">💥</div>
+                <div class="game-name">Bullet Hell</div>
+                <div class="game-desc">Dodge thousands of bullets, survive the storm</div>
+                <span class="game-tag tag-single">Single Player</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
         </div>
     </div>
 
-    <div id="testing-mode" class="hidden">
-        <div class="category">
-            <h2>🤖 AI Game Testing</h2>
-            <div class="games-grid">
-                <a href="ai-player.html" class="game-card">
-                    <div class="game-icon">🎮</div>
-                    <div class="game-name">AI Plays All Games</div>
-                    <div class="game-desc">Watch AI play all 18 games with strategies</div>
-                    <span class="game-tag tag-single">AI Gameplay</span>
-                </a>
-                <a href="ai-tester.html" class="game-card">
-                    <div class="game-icon">🧪</div>
-                    <div class="game-name">AI Game Tester</div>
-                    <div class="game-desc">AI tests all games for bugs and issues</div>
-                    <span class="game-tag tag-single">AI Testing</span>
-                </a>
-                <a href="hillclimb-ai.html" class="game-card">
-                    <div class="game-icon">🚗</div>
-                    <div class="game-name">AI Hill Climb Racing</div>
-                    <div class="game-desc">Watch AI play Hill Climb Racing</div>
-                    <span class="game-tag tag-single">AI Demo</span>
-                </a>
-            </div>
+    <div class="category">
+        <h2>👥 Multiplayer</h2>
+        <div class="games-grid">
+            <a href="pong.html" class="game-card">
+                <div class="game-icon">🏓</div>
+                <div class="game-name">Pong</div>
+                <div class="game-desc">2 players, tap left/right to control paddles</div>
+                <span class="game-tag tag-multi">Local 2 Players</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="tictactoe.html" class="game-card">
+                <div class="game-icon">🎮</div>
+                <div class="game-name">Tic-Tac-Toe</div>
+                <div class="game-desc">Classic X and O, take turns</div>
+                <span class="game-tag tag-multi">Local 2 Players</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
+            <a href="drawguess.html" class="game-card">
+                <div class="game-icon">🎨</div>
+                <div class="game-name">Draw &amp; Guess</div>
+                <div class="game-desc">Draw something, friend guesses! Connect via code</div>
+                <span class="game-tag tag-both">Online 2 Players</span>
+            </a>
+            <a href="battleship.html" class="game-card">
+                <div class="game-icon">⚓</div>
+                <div class="game-name">Battleship</div>
+                <div class="game-desc">Online multiplayer! Place ships, sink enemy fleet</div>
+                <span class="game-tag tag-both">Online 2 Players</span>
+                <span class="game-tag tag-ai">🤖 AI</span>
+            </a>
         </div>
     </div>
 
@@ -295,26 +256,5 @@
         &nbsp;•&nbsp;
         All games run in your browser. No downloads needed.
     </div>
-
-    <script>
-        function switchMode(mode) {
-            const gamesMode = document.getElementById('games-mode');
-            const testingMode = document.getElementById('testing-mode');
-            const gamesBtn = document.getElementById('games-mode-btn');
-            const testingBtn = document.getElementById('testing-mode-btn');
-            
-            if (mode === 'games') {
-                gamesMode.classList.remove('hidden');
-                testingMode.classList.add('hidden');
-                gamesBtn.classList.add('active');
-                testingBtn.classList.remove('active');
-            } else {
-                gamesMode.classList.add('hidden');
-                testingMode.classList.remove('hidden');
-                gamesBtn.classList.remove('active');
-                testingBtn.classList.add('active');
-            }
-        }
-    </script>
 </body>
 </html>

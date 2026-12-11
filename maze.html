@@ -15,6 +15,7 @@
 <body>
 <div style="text-align:center;padding:0.5rem;"><a href="index.html" style="color:#00ff88;text-decoration:none;font-size:0.9rem;">← Back to Games</a></div>
 <canvas id="game"></canvas>
+<button id="ai-btn" style="position:fixed;bottom:10px;right:10px;z-index:100;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 <script>
 // ----- Settings -----
 const MOVE_SPEED = 8;            // cells per second
@@ -389,6 +390,37 @@ function setHighScore(score) {
     localStorage.setItem('maze-highscore', score.toString());
   }
 }
+
+
+// Maze AI: BFS to exit
+let aiMode = false;
+let mazeDistCache = null;
+function mazeAI() {
+    if (!aiMode || state !== "playing" || banner > 0) return;
+    // Cache distances from exit (recompute per level)
+    if (!mazeDistCache || mazeDistCache._level !== level) {
+        mazeDistCache = distances(exit);
+        mazeDistCache._level = level;
+    }
+    const dist = mazeDistCache;
+    // Find direction that decreases distance to exit
+    for (let d = 0; d < 4; d++) {
+        if (!isOpen(at, d)) continue;
+        const n = neighbour(at, d);
+        if (dist[n] >= 0 && dist[n] < dist[at]) {
+            steer(d);
+            return;
+        }
+    }
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        begin();
+        setInterval(mazeAI, 100);
+    }
+});
 
 </script>
 </body>

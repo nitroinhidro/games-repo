@@ -30,6 +30,7 @@ h1{font-size:1.8rem;color:#ffd166;margin-bottom:.5rem}
 <h2 id="overlay-title">Tic-Tac-Toe</h2>
 <p id="overlay-msg">X goes first. Take turns!</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 <script>
 const board=document.getElementById('game-board');
@@ -114,6 +115,63 @@ function setHighScore(score) {
     localStorage.setItem('tictactoe-highscore', score.toString());
   }
 }
+
+
+// Tic-tac-toe AI: minimax (perfect play)
+let aiMode = false;
+function minimax(board, depth, isMax) {
+    let winner = checkWinner();
+    if (winner === 'O') return 10 - depth;
+    if (winner === 'X') return depth - 10;
+    if (winner === 'Draw') return 0;
+    if (isMax) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!cells[i]) {
+                cells[i] = 'O';
+                best = Math.max(best, minimax(board, depth + 1, false));
+                cells[i] = null;
+            }
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (!cells[i]) {
+                cells[i] = 'X';
+                best = Math.min(best, minimax(board, depth + 1, true));
+                cells[i] = null;
+            }
+        }
+        return best;
+    }
+}
+function tictactoeAIMove() {
+    if (!aiMode || !gameActive || currentPlayer !== 'O') return;
+    let bestScore = -Infinity, bestMove = -1;
+    for (let i = 0; i < 9; i++) {
+        if (!cells[i]) {
+            cells[i] = 'O';
+            let score = minimax(cells, 0, false);
+            cells[i] = null;
+            if (score > bestScore) { bestScore = score; bestMove = i; }
+        }
+    }
+    if (bestMove >= 0) makeMove(bestMove);
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) { initGame(); }
+});
+// Hook: when it becomes O's turn, AI moves
+const _origMakeMove = makeMove;
+makeMove = function(index) {
+    _origMakeMove(index);
+    if (aiMode && gameActive && currentPlayer === 'O') {
+        setTimeout(tictactoeAIMove, 300);
+    }
+};
 
 </script>
 </body>

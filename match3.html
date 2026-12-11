@@ -16,6 +16,7 @@
 <body>
 <div style="text-align:center;padding:0.5rem;"><a href="index.html" style="color:#00ff88;text-decoration:none;font-size:0.9rem;">← Back to Games</a></div>
 <canvas id="game"></canvas>
+<button id="ai-btn" style="position:fixed;bottom:10px;right:10px;z-index:100;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 <script>
 // ----- Settings -----
 const COLS = 8, ROWS = 8;            // board size in cells
@@ -408,6 +409,39 @@ function setHighScore(score) {
     localStorage.setItem('match3-highscore', score.toString());
   }
 }
+
+
+// Match3 AI: find the best swap (most matches)
+let aiMode = false;
+function match3AI() {
+    if (!aiMode || state !== "play" || phase !== "idle") return;
+    let bestSwap = null, bestMatches = 0;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        for (const [dc, dr] of [[1, 0], [0, 1]]) {
+            const a = { c, r }, b = { c: c + dc, r: r + dr };
+            if (!inside(b.c, b.r)) continue;
+            swapCells(a, b);
+            const matches = findMatches().length;
+            swapCells(a, b);
+            if (matches > bestMatches) {
+                bestMatches = matches;
+                bestSwap = [a, b];
+            }
+        }
+    }
+    if (bestSwap && bestMatches > 0) {
+        trySwap(bestSwap[0], bestSwap[1]);
+    }
+}
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        // Start game if not started
+        if (state !== "play") { state = "play"; newBoard(true); }
+        setInterval(match3AI, 300);
+    }
+});
 
 </script>
 </body>

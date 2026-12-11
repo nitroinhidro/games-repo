@@ -30,6 +30,7 @@ canvas{display:block;background:#87CEEB}
 <h2 id="overlay-title">Flappy Bird</h2>
 <p id="overlay-message">Tap to flap through the pipes!</p>
 <button id="start-btn">Start Game</button>
+<button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
 </div>
 <script>
@@ -152,6 +153,51 @@ if(e.code==='Space'){e.preventDefault();flap();}
 });
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
 setupCanvas();initGame();isRunning=true;isGameOver=false;gameLoop=setInterval(update,1000/60);
+
+
+// AI Brain (embedded, gen 9, fitness 950)
+class FlappyBrain {
+    constructor() {
+        this.weights = [[0.09983245547684372, -0.6570258646197342, 0.7147610740583072, 0.9730425057064762]];
+        this.bias = -0.31487025363280363;
+    }
+    decide(birdY, gapY, pipeDist, velocity) {
+        let sum = this.bias;
+        let inputs = [birdY, gapY, pipeDist, velocity];
+        for (let j = 0; j < inputs.length; j++) {
+            sum += this.weights[0][j] * inputs[j];
+        }
+        return sum > 0;
+    }
+}
+let aiMode = false;
+let aiBrain = new FlappyBrain();
+document.getElementById('ai-btn').addEventListener('click', () => {
+    aiMode = !aiMode;
+    document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
+    if (aiMode) {
+        clearInterval(gameLoop);
+        initGame();
+        isRunning = true;
+        isGameOver = false;
+        gameLoop = setInterval(update, 1000/60);
+    }
+});
+
+const _origUpdate = update;
+update = function() {
+    if (aiMode && !isGameOver) {
+        let nearestPipe = pipes.find(p => p.x + 52 > bird.x);
+        if (nearestPipe) {
+            let gapCenter = (nearestPipe.top + nearestPipe.bot) / 2;
+            let pipeDist = nearestPipe.x - bird.x;
+            let shouldFlap = aiBrain.decide(bird.y, gapCenter, pipeDist, bird.v);
+            if (shouldFlap) flap();
+        }
+    }
+    _origUpdate();
+};
+
 </script>
 </body>
 </html>
