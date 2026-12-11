@@ -245,9 +245,9 @@ statusEl.textContent='Answer code copied! Send back to host.';
 if(!pc){initPeer();}
 await pc.setRemoteDescription(new RTCSessionDescription(data));
 statusEl.textContent='Connected as guest!';
+}
 }catch(e){
 statusEl.textContent='Invalid code. Try again.';
-}
 }
 });
 document.getElementById('host-btn')?.addEventListener('click',()=>{
