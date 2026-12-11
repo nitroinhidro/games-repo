@@ -21,6 +21,7 @@ canvas{display:block;background:#16213e}
 </style>
 </head>
 <body>
+<div style="text-align:center;padding:0.5rem;"><a href="index.html" style="color:#00ff88;text-decoration:none;font-size:0.9rem;">← Back to Games</a></div>
 <h1>🏓 Pong</h1>
 <div id="score-display">
 <span>🔵 P1: <span id="p1-score">0</span></span>
@@ -135,6 +136,17 @@ for(const t of e.touches){handleTap(t.clientX);}
 canvas.addEventListener('mouseup',()=>{p1.v=0;p2.v=0;});
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
 setupCanvas();initGame();
+
+// High score persistence
+function getHighScore() {
+  return parseInt(localStorage.getItem('GAME-highscore') || '0');
+}
+function setHighScore(score) {
+  if (score > getHighScore()) {
+    localStorage.setItem('GAME-highscore', score.toString());
+  }
+}
+
 </script>
 </body>
 </html>

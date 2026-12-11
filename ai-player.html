@@ -90,6 +90,7 @@ h1 {
 </style>
 </head>
 <body>
+<div style="text-align:center;padding:0.5rem;"><a href="index.html" style="color:#00ff88;text-decoration:none;font-size:0.9rem;">← Back to Games</a></div>
 <h1>🤖 AI Game Player - All Games</h1>
 <div id="test-area">
     <iframe id="game-frame" src="about:blank"></iframe>
@@ -475,6 +476,36 @@ document.getElementById('prev-game-btn').addEventListener('click', () => {
 
 // Load first game
 loadGame(0);
+
+// Sound effects
+let audioCtx = null;
+function playSound(freq, duration, type = 'square') {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+
+// High score persistence
+function getHighScore() {
+  return parseInt(localStorage.getItem('GAME-highscore') || '0');
+}
+function setHighScore(score) {
+  if (score > getHighScore()) {
+    localStorage.setItem('GAME-highscore', score.toString());
+  }
+}
+
 </script>
 </body>
 </html>
