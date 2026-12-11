@@ -139,11 +139,11 @@ setupCanvas();initGame();
 
 // High score persistence
 function getHighScore() {
-  return parseInt(localStorage.getItem('GAME-highscore') || '0');
+  return parseInt(localStorage.getItem('pong-highscore') || '0');
 }
 function setHighScore(score) {
   if (score > getHighScore()) {
-    localStorage.setItem('GAME-highscore', score.toString());
+    localStorage.setItem('pong-highscore', score.toString());
   }
 }
 
