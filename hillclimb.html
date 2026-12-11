@@ -141,7 +141,8 @@ canvas {
     </div>
     <div id="overlay">
         <h2 id="overlay-title">Hill Climb Racing</h2>
-        <p id="overlay-message">Drive as far as you can! Collect fuel and coins. AI drives automatically!</p>
+        <p id="overlay-message">Drive as far as you can! Clear stages to unlock new maps. Buy upgrades in the shop!</p>
+        <div id="stage-select" style="display:none;width:300px;margin:0 auto 10px;"></div>
         <button id="start-btn">Start Game</button>
 <button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
         <button id="shop-btn">Upgrade Shop</button>
@@ -160,9 +161,23 @@ let canvas, ctx;
 let gameRunning = false;
 let gameOver = false;
 let distance = 0;
-let coins = 0;
+let coins = 0;          // coins earned this run
+let totalCoins = 0;     // persistent coin bank
 let fuel = 100;
 let maxFuel = 100;
+
+// Storyline: stages (maps). Clear a stage to unlock the next.
+const STAGES = [
+    {name: 'Green Valley', goal: 300,  diff: 0.00, desc: 'Gentle rolling hills. Perfect warm-up.'},
+    {name: 'Desert Hills', goal: 600,  diff: 0.25, desc: 'Sand dunes and steep ridges.'},
+    {name: 'Rocky Pass',   goal: 1000, diff: 0.50, desc: 'Jagged cliffs and narrow ledges.'},
+    {name: 'Frozen Peaks', goal: 1500, diff: 0.75, desc: 'Icy slopes and deep valleys.'},
+    {name: 'Lava Ridge',   goal: 2000, diff: 1.00, desc: 'The ultimate gauntlet. Survive!'}
+];
+let stageIndex = parseInt(localStorage.getItem('hillclimb-stage')) || 0;
+let unlockedStage = parseInt(localStorage.getItem('hillclimb-unlocked')) || 0;
+if (stageIndex > unlockedStage) stageIndex = unlockedStage;
+let overlayMode = 'menu'; // menu | shop | gameover
 
 // AI state
 let aiDecision = '';
@@ -184,13 +199,24 @@ let car = {
 // Camera offset (follows car)
 let cameraX = 0;
 
-// Upgrades (persisted to localStorage)
+// Upgrades (persisted to localStorage). Each has 5 levels.
 let upgrades = {
     engine: 1,
     suspension: 1,
     wheels: 1,
     fuelTank: 1
 };
+const UPGRADE_DEFS = {
+    engine:     {name: '🔧 Engine',     desc: '+25% power per level',        costs: [10, 20, 30, 40]},
+    suspension: {name: '🛞 Suspension', desc: 'Smoother landings, less bounce', costs: [8, 16, 24, 32]},
+    wheels:     {name: '⚙️ Wheels',     desc: 'Better traction, less friction', costs: [8, 16, 24, 32]},
+    fuelTank:   {name: '⛽ Fuel Tank',  desc: '+50 max fuel per level',       costs: [10, 20, 30, 40]}
+};
+const MAX_UPGRADE_LEVEL = 5;
+function upgradeCost(key) {
+    const lvl = upgrades[key];
+    return lvl >= MAX_UPGRADE_LEVEL ? null : UPGRADE_DEFS[key].costs[lvl - 1];
+}
 
 // Terrain (absolute world coordinates)
 let terrain = [];
@@ -228,8 +254,12 @@ function loadUpgrades() {
     try {
         const saved = localStorage.getItem('hillclimb-upgrades');
         if (saved) {
-            upgrades = JSON.parse(saved);
+            const parsed = JSON.parse(saved);
+            for (const k of Object.keys(upgrades)) {
+                if (parsed[k]) upgrades[k] = Math.min(MAX_UPGRADE_LEVEL, Math.max(1, parsed[k]));
+            }
         }
+        totalCoins = parseInt(localStorage.getItem('hillclimb-coins')) || 0;
     } catch (e) {}
 }
 
@@ -237,13 +267,15 @@ function loadUpgrades() {
 function saveUpgrades() {
     try {
         localStorage.setItem('hillclimb-upgrades', JSON.stringify(upgrades));
+        localStorage.setItem('hillclimb-coins', totalCoins);
     } catch (e) {}
 }
 
 // Generate terrain height at given world x position
 function getTerrainHeight(x) {
-    // Procedural terrain with increasing difficulty
-    const difficulty = Math.min(x / 8000, 1);
+    // Procedural terrain; difficulty scales with the current stage
+    const stage = STAGES[stageIndex];
+    const difficulty = Math.min(1, 0.2 + x / 8000) * (0.25 + stage.diff * 0.75);
     const baseHeight = CANVAS_H - 100;
     
     // Multiple sine waves for natural terrain
@@ -301,6 +333,7 @@ function initGame() {
     window.addEventListener('resize', resizeCanvas);
     
     loadUpgrades();
+    maxFuel = 100 + 50 * (upgrades.fuelTank - 1);
     
     // Reset game state
     car.x = 100;
@@ -392,61 +425,37 @@ function aiDecide() {
         }
     }
     
-    // AI Logic
-    if (slope > 0.35) {
-        // Steep uphill - gas hard
+    // AI Logic — keep momentum, use air control to avoid flips / overspeed
+    if (car.angle > 0.7) {
+        // Nose diving - gas pitches the nose up to level out
         gasPressed = true;
         brakePressed = false;
         aiDecision = 'Gas';
-        aiThinking = 'Steep uphill, need power';
-    } else if (slope < -0.35) {
-        // Steep downhill - brake to control speed
+        aiThinking = 'Nose dive, pitching up';
+    } else if (car.angle < -0.7) {
+        // Wheelie - brake pitches the nose down to level out
         gasPressed = false;
         brakePressed = true;
         aiDecision = 'Brake';
-        aiThinking = 'Steep downhill, control speed';
-    } else if (fuelLow && nearestFuelDist < 300) {
-        // Low fuel, fuel pickup nearby - drive carefully to it
+        aiThinking = 'Wheelie, pitching down';
+    } else if (car.vx > 6.5) {
+        // Too fast - brake to control
+        gasPressed = false;
+        brakePressed = true;
+        aiDecision = 'Brake';
+        aiThinking = 'Too fast, slowing down';
+    } else if (fuelLow && nearestFuelDist < 400) {
+        // Low fuel, fuel pickup nearby - drive to it
         gasPressed = true;
         brakePressed = false;
         aiDecision = 'Gas';
         aiThinking = 'Low fuel, driving to fuel pickup';
-    } else if (nearestCoinDist < 120) {
-        // Coin nearby - try to collect it
-        gasPressed = true;
-        brakePressed = false;
-        aiDecision = 'Gas';
-        aiThinking = 'Collecting coin';
-    } else if (car.angle > 0.6) {
-        // Car tilting forward - brake to prevent flip
-        gasPressed = false;
-        brakePressed = true;
-        aiDecision = 'Brake';
-        aiThinking = 'Car tilting forward, preventing flip';
-    } else if (car.angle < -0.6) {
-        // Car tilting backward - gas to prevent flip
-        gasPressed = true;
-        brakePressed = false;
-        aiDecision = 'Gas';
-        aiThinking = 'Car tilting backward, preventing flip';
     } else {
-        // Normal driving - maintain speed
-        if (car.vx < 3.5) {
-            gasPressed = true;
-            brakePressed = false;
-            aiDecision = 'Gas';
-            aiThinking = 'Maintaining speed';
-        } else if (car.vx > 6) {
-            gasPressed = false;
-            brakePressed = true;
-            aiDecision = 'Brake';
-            aiThinking = 'Too fast, slowing down';
-        } else {
-            gasPressed = false;
-            brakePressed = false;
-            aiDecision = 'Coast';
-            aiThinking = 'Coasting at good speed';
-        }
+        // Default: keep the gas down to climb every hill
+        gasPressed = true;
+        brakePressed = false;
+        aiDecision = 'Gas';
+        aiThinking = 'Climbing';
     }
 }
 
@@ -457,8 +466,8 @@ function update() {
     // AI decision making (toggle with AI button)
     if (aiMode) aiDecide();
     
-    // Engine force
-    const enginePower = 0.18 * upgrades.engine;
+    // Engine force (Engine upgrade: +25% power per level)
+    const enginePower = 0.18 * (1 + 0.25 * (upgrades.engine - 1));
     if (gasPressed) {
         car.vx += enginePower;
         fuel -= 0.08;
@@ -468,8 +477,8 @@ function update() {
         fuel -= 0.04;
     }
     
-    // Friction
-    car.vx *= 0.993;
+    // Friction (Wheels upgrade: better traction = less friction loss)
+    car.vx *= (0.993 - 0.002 * (upgrades.wheels - 1));
     
     // Gravity
     car.vy += GRAVITY;
@@ -496,15 +505,17 @@ function update() {
         // Smoothly adjust car angle to terrain
         car.angle = car.angle * 0.85 + slopeAngle * 0.15;
         
-        // Suspension bounce
+        // Suspension bounce (Suspension upgrade: higher level = smoother landings)
         if (Math.abs(car.vy) > 2.5) {
-            car.vy = -car.vy * 0.25 * upgrades.suspension;
+            car.vy = -car.vy * (0.3 / upgrades.suspension);
         }
     }
     
-    // Air rotation
+    // Air rotation — gas/brake control the car mid-air (like real Hill Climb Racing)
     if (carBottom < terrainY - 8) {
         car.angularVel += 0.0015;
+        if (gasPressed) car.angularVel -= 0.0035;   // gas pitches the nose up
+        if (brakePressed) car.angularVel += 0.0035; // brake pitches the nose down
         car.angle += car.angularVel;
     }
     
@@ -532,6 +543,25 @@ function update() {
     
     // Update distance
     distance = Math.floor(car.x / 10);
+    
+    // Storyline: stage clear check
+    const stage = STAGES[stageIndex];
+    if (distance >= stage.goal) {
+        gameOver = true;
+        totalCoins += coins;
+        saveUpgrades();
+        if (stageIndex + 1 > unlockedStage) {
+            unlockedStage = stageIndex + 1;
+            localStorage.setItem('hillclimb-unlocked', unlockedStage);
+        }
+        const next = STAGES[stageIndex + 1];
+        showOverlay('🏁 Stage Clear!',
+            stage.name + ' complete! +' + coins + ' coins banked.' +
+            (next ? ' Unlocked: ' + next.name + ' — ' + next.desc : ' All stages complete! You are a Hill Climb legend!'),
+            next ? 'Next Stage' : 'Menu', 'gameover');
+        playSound(659, 0.2, 'sine');
+        return;
+    }
     
     // Check fuel pickup collisions
     for (let pickup of fuelPickups) {
@@ -568,14 +598,19 @@ function update() {
     // Check if fuel ran out
     if (fuel <= 0) {
         gameOver = true;
-        showOverlay('Out of Fuel!', 'You ran out of fuel at ' + distance + 'm', 'Try Again');
+        totalCoins += coins;
+        saveUpgrades();
+        showOverlay('Out of Fuel!', 'You ran out of fuel at ' + distance + 'm. +' + coins + ' coins banked.', 'Retry', 'gameover');
         playSound(220, 0.3, 'sawtooth');
+        return;
     }
     
     // Check if car flipped (angle too steep)
     if (Math.abs(car.angle) > Math.PI / 1.4) {
         gameOver = true;
-        showOverlay('Car Flipped!', 'You flipped at ' + distance + 'm', 'Try Again');
+        totalCoins += coins;
+        saveUpgrades();
+        showOverlay('Car Flipped!', 'You flipped at ' + distance + 'm. +' + coins + ' coins banked.', 'Retry', 'gameover');
         playSound(220, 0.3, 'sawtooth');
     }
     
@@ -715,7 +750,7 @@ function drawCar(screenX, y) {
 // Update HUD
 function updateHUD() {
     document.getElementById('distance').textContent = distance;
-    document.getElementById('coins').textContent = coins;
+    document.getElementById('coins').textContent = totalCoins + coins;
     const fuelPercent = (fuel / maxFuel) * 100;
     document.getElementById('fuel-fill').style.width = fuelPercent + '%';
     
@@ -731,10 +766,77 @@ function updateHUD() {
 }
 
 // Show overlay
-function showOverlay(title, message, buttonText) {
+function showOverlay(title, message, buttonText, mode) {
+    overlayMode = mode || 'menu';
     document.getElementById('overlay-title').textContent = title;
     document.getElementById('overlay-message').textContent = message;
     document.getElementById('start-btn').textContent = buttonText;
+    document.getElementById('stage-select').style.display = overlayMode === 'menu' ? 'block' : 'none';
+    if (overlayMode === 'menu') renderStageSelect();
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+// Stage selection (storyline)
+function renderStageSelect() {
+    const div = document.getElementById('stage-select');
+    div.innerHTML = '';
+    STAGES.forEach((s, i) => {
+        const b = document.createElement('button');
+        const locked = i > unlockedStage;
+        b.textContent = (locked ? '🔒 ' : '') + s.name + ' — ' + s.goal + 'm';
+        b.disabled = locked;
+        b.style.cssText = 'display:block;width:100%;margin:4px 0;padding:8px;font-size:0.9rem;' +
+            (i === stageIndex ? 'border:2px solid #ffd166;' : '') +
+            (locked ? 'opacity:0.5;' : '');
+        b.title = s.desc;
+        b.onclick = () => { stageIndex = i; localStorage.setItem('hillclimb-stage', i); renderStageSelect(); };
+        div.appendChild(b);
+    });
+}
+
+// Upgrade shop
+function renderShop() {
+    overlayMode = 'shop';
+    document.getElementById('overlay-title').textContent = '🛒 Upgrade Shop';
+    const msg = document.getElementById('overlay-message');
+    msg.innerHTML = '';
+    msg.style.display = 'block';
+    for (const [key, info] of Object.entries(UPGRADE_DEFS)) {
+        const lvl = upgrades[key];
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;width:300px';
+        const label = document.createElement('span');
+        label.style.textAlign = 'left';
+        label.innerHTML = '<b>' + info.name + '</b> Lv.' + lvl + '/' + MAX_UPGRADE_LEVEL +
+            '<br><small style="color:#aaa">' + info.desc + '</small>';
+        const btn = document.createElement('button');
+        const cost = upgradeCost(key);
+        if (cost === null) {
+            btn.textContent = 'MAX';
+            btn.disabled = true;
+        } else {
+            btn.textContent = 'Buy ' + cost + ' 🪙';
+            btn.disabled = totalCoins < cost;
+            btn.onclick = () => {
+                if (totalCoins >= cost) {
+                    totalCoins -= cost;
+                    upgrades[key]++;
+                    saveUpgrades();
+                    renderShop();
+                    playSound(660, 0.1, 'sine');
+                }
+            };
+        }
+        row.appendChild(label);
+        row.appendChild(btn);
+        msg.appendChild(row);
+    }
+    const bal = document.createElement('div');
+    bal.style.cssText = 'margin-top:10px;color:#ffd166;font-weight:bold';
+    bal.textContent = 'Coin balance: ' + totalCoins + ' 🪙';
+    msg.appendChild(bal);
+    document.getElementById('stage-select').style.display = 'none';
+    document.getElementById('start-btn').textContent = 'Back';
     document.getElementById('overlay').classList.remove('hidden');
 }
 
@@ -776,11 +878,27 @@ document.getElementById('brake-btn').addEventListener('touchend', (e) => {
 
 // Button handlers
 document.getElementById('start-btn').addEventListener('click', () => {
+    if (overlayMode === 'shop') {
+        showOverlay('🚗 Hill Climb Racing', 'Drive as far as you can! Clear stages to unlock new maps. Buy upgrades in the shop!', 'Start Game', 'menu');
+        return;
+    }
+    if (overlayMode === 'gameover' && distance >= STAGES[stageIndex].goal) {
+        if (stageIndex + 1 < STAGES.length) {
+            // Stage cleared -> advance to next stage
+            stageIndex++;
+            localStorage.setItem('hillclimb-stage', stageIndex);
+        } else {
+            // Storyline complete -> back to menu
+            showOverlay('🚗 Hill Climb Racing', 'All stages complete! You are a Hill Climb legend. Pick a stage to replay.', 'Start Game', 'menu');
+            return;
+        }
+    }
+    initGame();
     startGame();
 });
 
 document.getElementById('shop-btn').addEventListener('click', () => {
-    showOverlay('Upgrade Shop', 'Coming soon!', 'Back');
+    renderShop();
 });
 
 // Game loop
@@ -793,9 +911,13 @@ function gameLoop() {
 // Initialize
 initGame();
 gameLoop();
+overlayMode = 'menu';
+document.getElementById('stage-select').style.display = 'block';
+renderStageSelect();
 
 // Hill Climb AI: aiDecide already exists, just toggle it
 let aiMode = true; // AI is on by default
+document.getElementById('ai-btn').textContent = '🤖 AI On';
 document.getElementById('ai-btn').addEventListener('click', () => {
     aiMode = !aiMode;
     document.getElementById('ai-btn').textContent = aiMode ? '🤖 AI On' : '👤 Human Play';
