@@ -6,6 +6,28 @@ Play now: https://nitroinhidro.github.io/games-repo/
 
 ---
 
+## About
+
+Game Hub is a collection of **19 browser-based games** built with zero dependencies. Every game runs entirely in your browser — no downloads, no installs, no ads, no tracking.
+
+**Why no dependencies?** Each game is a single HTML file with inline CSS and JavaScript:
+
+- Works offline once loaded
+- No build steps or package managers
+- Easy to fork, modify, and host yourself
+- Fast loading on any device
+
+**Features:**
+
+- 📱 Mobile first — touch controls, responsive layout
+- 👥 Multiplayer — local (Pong, Tic-Tac-Toe) and online via WebRTC (Draw & Guess, Battleship)
+- 🤖 AI play — every game has an AI mode; watch it learn and improve
+- 🚗 Hill Climb Racing — full 5-stage storyline with a real upgrade shop
+
+More on the [About page](https://nitroinhidro.github.io/games-repo/about.html).
+
+---
+
 ## Games
 
 ### Single Player
