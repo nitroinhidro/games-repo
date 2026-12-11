@@ -10,8 +10,8 @@ body{background:#1a1a2e;color:#eee;font-family:'Segoe UI',Tahoma,sans-serif;disp
 h1{font-size:1.8rem;color:#ffd166;margin-bottom:.3rem}
 #stats{font-size:1rem;margin-bottom:.3rem;color:#aaa;display:flex;gap:1rem}
 #game-container{position:relative;border:2px solid #ffd166;border-radius:8px;overflow:hidden}
-#board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;background:#16213e;border-radius:8px}
-.tile{width:70px;height:70px;background:#2a2a4a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;transition:all .1s;color:#fff}
+#board{position:relative;width:320px;height:320px;background:#16213e;border-radius:8px}
+.tile{position:absolute;top:0;left:0;width:70px;height:70px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:bold;color:#fff;transition:transform .2s ease,background .2s ease;z-index:1}
 #overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10}
 #overlay.hidden{display:none}
 #overlay h2{font-size:1.8rem;margin-bottom:.8rem;color:#ffd166}
@@ -57,39 +57,58 @@ osc.connect(gain);gain.connect(audioCtx.destination);
 osc.start();osc.stop(audioCtx.currentTime+duration);
 }catch(e){}
 }
-let grid,score,best,gameOver,gameWon;
+let grid,score,best,gameOver,gameWon,animating=false;
 best=parseInt(localStorage.getItem('2048_best'))||0;
 const colors={0:'#2a2a4a',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'};
 const textColors={0:'#fff',2:'#776e65',4:'#776e65'};
+const TILE=70,GAP=8,PAD=8,ANIM_MS=200;
+function cellPos(r,c){return{x:PAD+c*(TILE+GAP),y:PAD+r*(TILE+GAP)};}
+function styleTile(el,val){
+el.textContent=val||'';
+el.style.background=colors[val]||'#3c3a32';
+el.style.color=textColors[val]||'#fff';
+el.style.fontSize=val>=1024?'1rem':(val>=128?'1.2rem':'1.5rem');
+}
+function makeTile(val,r,c,pop){
+const t=document.createElement('div');
+t.className='tile';
+const p=cellPos(r,c);
+if(pop){
+t.style.transform=`translate(${p.x}px,${p.y}px) scale(0)`;
+}else{
+t.style.transform=`translate(${p.x}px,${p.y}px)`;
+}
+styleTile(t,val);
+board.appendChild(t);
+if(pop){
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+t.style.transform=`translate(${p.x}px,${p.y}px) scale(1)`;
+}));
+}
+return t;
+}
+function renderNew(newTile){
+board.innerHTML='';
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+if(grid[r][c])makeTile(grid[r][c],r,c,newTile&&newTile.r===r&&newTile.c===c);
+}
+}
 function initGame(){
 grid=Array(4).fill(null).map(()=>Array(4).fill(0));
-score=0;gameOver=false;gameWon=false;
+score=0;gameOver=false;gameWon=false;animating=false;
 scoreEl.textContent='0';best=parseInt(bestEl.textContent)||0;
 bestEl.textContent=best;
 addTile();addTile();
 overlay.classList.add('hidden');
-render();
+renderNew(null);
 }
 function addTile(){
 const empty=[];
 for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(grid[r][c]===0)empty.push({r,c});
-if(!empty.length)return;
+if(!empty.length)return null;
 const{r,c}=empty[Math.floor(Math.random()*empty.length)];
 grid[r][c]=Math.random()<.9?2:4;
-}
-function render(){
-board.innerHTML='';
-for(let r=0;r<4;r++)for(let c=0;c<4;c++){
-const tile=document.createElement('div');
-tile.className='tile';
-const val=grid[r][c];
-tile.textContent=val||'';
-tile.style.background=colors[val]||'#3c3a32';
-tile.style.color=textColors[val]||'#fff';
-if(val>=128)tile.style.fontSize='1.2rem';
-if(val>=1024)tile.style.fontSize='1rem';
-board.appendChild(tile);
-}
+return{r,c};
 }
 function slide(row){
 let arr=row.filter(v=>v);
@@ -99,17 +118,79 @@ if(arr[i]===arr[i+1]){arr[i]*=2;score+=arr[i];arr.splice(i+1,1);playSound(440+ar
 while(arr.length<4)arr.push(0);
 return arr;
 }
+function slideTracked(line){
+const moves=[];
+const result=[];
+let i=0,out=0;
+while(i<line.length){
+if(line[i]===0){i++;continue;}
+if(i+1<line.length&&line[i]===line[i+1]){
+moves.push({from:i,to:out,val:line[i]*2,merged:true});
+result.push({val:line[i]*2});
+score+=line[i]*2;
+playSound(440+line[i]*2/4,0.08,'sine');
+i+=2;out++;
+}else{
+moves.push({from:i,to:out,val:line[i],merged:false});
+result.push({val:line[i]});
+i++;out++;
+}
+}
+while(out<4){result.push({val:0});out++;}
+return{result,moves};
+}
+function getLines(dir){
+const lines=[];
+for(let i=0;i<4;i++){
+const cells=[];
+for(let j=0;j<4;j++){
+if(dir==='left')cells.push({r:i,c:j});
+else if(dir==='right')cells.push({r:i,c:3-j});
+else if(dir==='up')cells.push({r:j,c:i});
+else cells.push({r:3-j,c:i});
+}
+lines.push(cells);
+}
+return lines;
+}
 function move(dir){
-const old=JSON.stringify(grid);
-if(dir==='left'){for(let r=0;r<4;r++)grid[r]=slide(grid[r]);}
-else if(dir==='right'){for(let r=0;r<4;r++)grid[r]=slide(grid[r].reverse()).reverse();}
-else if(dir==='up'){for(let c=0;c<4;c++){let col=[grid[0][c],grid[1][c],grid[2][c],grid[3][c]];col=slide(col);for(let r=0;r<4;r++)grid[r][c]=col[r];}}
-else if(dir==='down'){for(let c=0;c<4;c++){let col=[grid[3][c],grid[2][c],grid[1][c],grid[0][c]];col=slide(col);for(let r=0;r<4;r++)grid[3-r][c]=col[r];}}
-if(JSON.stringify(grid)!==old){
+if(animating)return;
+const oldGrid=grid.map(r=>[...r]);
+const lines=getLines(dir);
+const moves=[];
+for(const cells of lines){
+const lineVals=cells.map(p=>grid[p.r][p.c]);
+const{result,moves:ms}=slideTracked(lineVals);
+for(const m of ms)moves.push({from:cells[m.from],to:cells[m.to],val:m.val,merged:m.merged});
+for(let j=0;j<4;j++)grid[cells[j].r][cells[j].c]=result[j].val;
+}
+if(JSON.stringify(grid)===JSON.stringify(oldGrid))return;
 scoreEl.textContent=score;
 if(score>best){best=score;bestEl.textContent=best;localStorage.setItem('2048_best',best);}
-addTile();render();checkEnd();
+animating=true;
+// Render old tiles at their old positions
+board.innerHTML='';
+const oldEls={};
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+if(oldGrid[r][c])oldEls[r+','+c]=makeTile(oldGrid[r][c],r,c);
 }
+// Slide tiles to new positions
+for(const m of moves){
+const el=oldEls[m.from.r+','+m.from.c];
+if(!el)continue;
+const p=cellPos(m.to.r,m.to.c);
+el.style.transform=`translate(${p.x}px,${p.y}px)`;
+if(m.merged){
+setTimeout(()=>{styleTile(el,m.val);},ANIM_MS);
+}
+}
+setTimeout(()=>{
+board.innerHTML='';
+const newTile=addTile();
+renderNew(newTile);
+animating=false;
+checkEnd();
+},ANIM_MS+30);
 }
 function checkEnd(){
 for(let r=0;r<4;r++)for(let c=0;c<4;c++){
@@ -169,20 +250,25 @@ function eval2048(g) {
 }
 function ai2048Move() {
     let dirs = ['left', 'right', 'up', 'down'];
+    // shuffle so tied directions don't always pick the same one
+    for (let i = dirs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+    }
     let bestDir = null, bestScore = -Infinity;
-    let savedScore = score;
+    const savedGrid = grid, savedScore = score;
     for (let d of dirs) {
-        let testGrid = grid.map(r => [...r]);
-        let oldGrid = grid;
-        grid = testGrid;
+        const orig = grid.map(r => [...r]);
+        grid = grid.map(r => [...r]);
         score = 0; // suppress score mutation during eval
         if (d === 'left') { for (let r = 0; r < 4; r++) grid[r] = slide(grid[r]); }
         else if (d === 'right') { for (let r = 0; r < 4; r++) grid[r] = slide(grid[r].reverse()).reverse(); }
         else if (d === 'up') { for (let c = 0; c < 4; c++) { let col = [grid[0][c],grid[1][c],grid[2][c],grid[3][c]]; col = slide(col); for (let r = 0; r < 4; r++) grid[r][c] = col[r]; } }
-        else { for (let c = 0; c < 4; c++) { let col = [grid[3][c],grid[2][c],grid[1][c],grid[0][c]]; col = slide(col); for (let r = 0; r < 4; r++) grid[r][c] = col[3-r]; } }
-        let s = eval2048(grid);
+        else { for (let c = 0; c < 4; c++) { let col = [grid[3][c],grid[2][c],grid[1][c],grid[0][c]]; col = slide(col); for (let r = 0; r < 4; r++) grid[3-r][c] = col[3-r]; } }
+        const changed = JSON.stringify(grid) !== JSON.stringify(orig);
+        let s = eval2048(grid) + (changed ? 0 : -1000); // penalize no-op moves
         if (s > bestScore) { bestScore = s; bestDir = d; }
-        grid = oldGrid;
+        grid = savedGrid;
     }
     score = savedScore;
     return bestDir;
@@ -196,7 +282,7 @@ function aiLoop() {
     if (!aiMode || gameOver || gameWon) return;
     let dir = ai2048Move();
     if (dir) move(dir);
-    setTimeout(aiLoop, 100);
+    setTimeout(aiLoop, 450);
 }
 
 </script>
