@@ -323,9 +323,9 @@ function initGame() {
     spawnFuelPickup(600);
     spawnFuelPickup(1800);
     
-    // Spawn initial coins
-    for (let i = 0; i < 5; i++) {
-        spawnTerrainCoin(200 + i * 150);
+    // Spawn initial coins (one per spot)
+    for (let i = 0; i < 8; i++) {
+        spawnTerrainCoin(200 + i * 250);
     }
     
     updateHUD();
@@ -523,9 +523,10 @@ function update() {
         spawnFuelPickup(nextPickupX);
     }
     
-    // Coins are less frequent now
-    for (let i = 0; i < 2; i++) {
-        spawnTerrainCoin(cameraX + CANVAS_W + 100 + i * 150);
+    // Coins: spawn a single new coin ahead, only when the last one is well behind
+    const lastCoinX = terrainCoins.length ? terrainCoins[terrainCoins.length - 1].x : 0;
+    if (lastCoinX < cameraX + CANVAS_W + 200) {
+        spawnTerrainCoin(lastCoinX + 250);
     }
     
     // Update distance

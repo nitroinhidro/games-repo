@@ -31,7 +31,7 @@ canvas{display:block;background:#16213e}
 <canvas id="game-canvas"></canvas>
 <div id="overlay">
 <h2 id="overlay-title">Pong</h2>
-<p id="overlay-message">P1: Tap left side | P2: Tap right side</p>
+<p id="overlay-message">Drag on your half to move your paddle (P1 left, P2 right). Keyboard: P1 = W/S, P2 = ↑/↓</p>
 <button id="start-btn">Start Game</button>
 <button id="ai-btn" style="margin-top:8px;padding:8px 16px;background:#2a4a2a;color:#eee;border:2px solid #81c784;border-radius:6px;cursor:pointer;">🤖 AI Play</button>
 </div>
@@ -119,22 +119,55 @@ function updateScoreDisplay(){p1ScoreEl.textContent=score1;p2ScoreEl.textContent
 startBtn.addEventListener('click',()=>{
 overlay.classList.add('hidden');
 initGame();isRunning=true;
+if(gameLoop)clearInterval(gameLoop);
 gameLoop=setInterval(update,1000/60);
 });
-function handleTap(x){
+// Paddle control: drag (touch/mouse) + keyboard.
+// Drag moves the paddle to the finger's Y; keyboard uses velocity.
+const keys={};
+window.addEventListener('keydown',(e)=>{keys[e.key]=true;});
+window.addEventListener('keyup',(e)=>{keys[e.key]=false;});
+function handleKeyboard(){
 if(!isRunning)return;
-const half=W/2;
-if(x<half){p1.v=-paddleSpeed;}else{p2.v=paddleSpeed;}
+if(keys['w']||keys['W'])p1.v=-paddleSpeed;else if(keys['s']||keys['S'])p1.v=paddleSpeed;else p1.v=0;
+if(keys['ArrowUp'])p2.v=-paddleSpeed;else if(keys['ArrowDown'])p2.v=paddleSpeed;else if(!aiMode)p2.v=0;
 }
-canvas.addEventListener('touchstart',(e)=>{
-e.preventDefault();
-for(const t of e.touches){handleTap(t.clientX);}
-},{passive:false});
-canvas.addEventListener('touchmove',(e)=>{
-e.preventDefault();
-for(const t of e.touches){handleTap(t.clientX);}
-},{passive:false});
-canvas.addEventListener('mouseup',()=>{p1.v=0;p2.v=0;});
+const _origUpdate2=update;
+update=function(){handleKeyboard();_origUpdate2();};
+// Drag control: track pointers per half of the canvas
+const pointers={}; // pointerId -> {side}
+function canvasY(clientY){
+const rect=canvas.getBoundingClientRect();
+return (clientY-rect.top)*(H/rect.height);
+}
+function canvasX(clientX){
+const rect=canvas.getBoundingClientRect();
+return (clientX-rect.left)*(W/rect.width);
+}
+function movePaddleForPointer(id,clientX,clientY){
+const side=pointers[id];
+const y=canvasY(clientY);
+if(side==='p1'){
+p1.y=Math.max(0,Math.min(H-p1.h,y-p1.h/2));
+}else{
+p2.y=Math.max(0,Math.min(H-p2.h,y-p2.h/2));
+}
+}
+function onPointerDown(e){
+const x=canvasX(e.clientX);
+const side=x<W/2?'p1':'p2';
+pointers[e.pointerId]=side;
+movePaddleForPointer(e.pointerId,e.clientX,e.clientY);
+canvas.setPointerCapture(e.pointerId);
+}
+function onPointerMove(e){
+if(pointers[e.pointerId])movePaddleForPointer(e.pointerId,e.clientX,e.clientY);
+}
+function onPointerUp(e){delete pointers[e.pointerId];}
+canvas.addEventListener('pointerdown',onPointerDown);
+canvas.addEventListener('pointermove',onPointerMove);
+canvas.addEventListener('pointerup',onPointerUp);
+canvas.addEventListener('pointercancel',onPointerUp);
 window.addEventListener('resize',()=>{setupCanvas();if(!isRunning)draw();});
 setupCanvas();initGame();
 
@@ -164,7 +197,7 @@ update = function() {
 document.getElementById('ai-btn').addEventListener('click', () => {
     aiMode = !aiMode;
     document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
-    if (aiMode) { initGame(); isRunning = true; gameLoop = setInterval(update, 1000/60); }
+    if (aiMode) { initGame(); isRunning = true; if(gameLoop)clearInterval(gameLoop); gameLoop = setInterval(update, 1000/60); }
 });
 
 </script>
