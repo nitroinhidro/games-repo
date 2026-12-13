@@ -261,10 +261,16 @@ function main() {
         console.log('Starting fresh');
     }
 
-    // Fresh random population for more diversity
+    // Seed population from best brain + mutations to explore around it
     let population = [];
     for (let i = 0; i < POPULATION_SIZE; i++) {
-        population.push(new SnakeAgent(null, COLS, ROWS));
+        if (bestBrain) {
+            let b = bestBrain.clone();
+            b.mutate(0.1 + Math.random() * 0.3);
+            population.push(new SnakeAgent(b, COLS, ROWS));
+        } else {
+            population.push(new SnakeAgent(null, COLS, ROWS));
+        }
     }
 
     let generation = 0;

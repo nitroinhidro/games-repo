@@ -127,14 +127,14 @@ class SnakeBrain {
     }
 }
 
-// Embedded trained brain (advanced trainer, 100 generations, fitness 1830.0, score 18)
+// Embedded trained brain (advanced trainer, 50 generations seeded from best, fitness 2076.3, score 21)
 const TRAINED_BRAIN = {
     weights: [
-        [-1.6608130599545698, -1.6440697015953847, -0.8170210401692488],
-        [1.4634210271355386, 2.703705865453511, -3.173141276037338],
-        [-1.706384456625138, -0.5669176804742843, 6.0691456329673725]
+        [-0.43512075653127824, -1.4756119318420755, -1.4031560131196479],
+        [1.3549165715225673, 3.6048691824754346, -3.949822961360663],
+        [-2.0379016762885147, 0.3561990030017471, 5.909142139024885]
     ],
-    bias: -2.2970701128175173
+    bias: -2.5115210936137724
 };
 
 let trainedBrain = new SnakeBrain();
@@ -304,7 +304,7 @@ document.getElementById('ai-btn').addEventListener('click',()=>{
     aiMode = !aiMode;
     document.getElementById('ai-btn').textContent = aiMode ? '👤 Human Play' : '🤖 AI Play';
     document.getElementById('ai-info').textContent = aiMode ? 
-        'AI is playing using the trained neural network (advanced trainer, fitness 1830.0, score 18).' : 
+        'AI is playing using the trained neural network (advanced trainer, fitness 2076.3, score 21).' : 
         'Tap "AI Play" to watch the trained neural network play Snake.';
     if(aiMode){
         clearInterval(gameLoop);
